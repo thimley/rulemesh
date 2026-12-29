@@ -3,7 +3,7 @@
   "upstream": {
     "repository": "MetaCubeX/meta-rules-dat",
     "branch": "meta",
-    "revision": "83c8208bdfae92b1caaa29745f51f233b6f1847e"
+    "revision": "c3dbd7350b5bb4ec507cd13aa0e1d6f0811014e4"
   },
   "files": [
     {

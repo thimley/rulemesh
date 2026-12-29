@@ -40,8 +40,8 @@ jobs:
           revision=$(node -p "require('./sources/registry.json').upstream.revision.slice(0,12)")
           overrides=$(git hash-object sources/overrides.json)
           branch="automation/ruleset-${revision}-${overrides:0:8}"
-          git config user.name codingmesh
-          git config user.email codingmesh@users.noreply.github.com
+          git config user.name thimley
+          git config user.email thimley@users.noreply.github.com
           if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
             git fetch origin "$branch"
             git diff --exit-code FETCH_HEAD -- Source sources

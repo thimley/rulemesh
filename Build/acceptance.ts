@@ -101,6 +101,7 @@ export async function acceptArtifacts(root = PUBLIC_DIR) {
     assert(typeof input.source === 'string' && typeof input.sha256 === 'string' && HASH.test(input.sha256));
   }
   const index = await fsp.readFile(path.join(resolved, 'index.html'), 'utf8');
+  assert(index.includes(`<link rel="canonical" href="${SITE_BASE}">`), 'Site canonical URL differs from the subscription base');
   assert(!index.includes('<summary>Config</summary>'), 'Config belongs outside the rules tree');
   const externalPrefixes = ['rules/', 'configs/', 'LegacyClashPremium/'];
   for (const relative of paths) assert(!externalPrefixes.some(prefix => relative.startsWith(prefix)), `Obsolete entry point: ${relative}`);
@@ -126,6 +127,10 @@ export async function acceptArtifacts(root = PUBLIC_DIR) {
       if (client.qr) assert(paths.has(`Config/${client.configDirectory}/${variant}.svg`), `Missing QR: ${relative}`);
       const artifact = artifactInputs.find(item => item.client === client.id && item.variant === variant)!;
       const { references, text } = artifact;
+      if (client.id === 'shadowrocket') {
+        const updates = text.split('\n').filter(line => line.startsWith('update-url'));
+        assert.deepEqual(updates, [`update-url = ${url}`], `Wrong subscription update URL: ${relative}`);
+      }
       for (const match of text.matchAll(LOCAL_URL)) assert(paths.has(match[1]), `Missing referenced resource: ${relative} -> ${match[1]}`);
       if (client.id === 'shadowrocket' || client.id === 'surge') {
         const rows = text.split('\n').filter(line => line.startsWith('RULE-SET,') || line.startsWith('DOMAIN-SET,'));

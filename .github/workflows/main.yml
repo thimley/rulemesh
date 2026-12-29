@@ -24,6 +24,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      PAGES_URL: https://${{ github.repository_owner }}.github.io/ruleset/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,7 +46,7 @@ jobs:
       - name: Read published output
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: codingmesh/ruleset
+          repository: ${{ github.repository_owner }}/ruleset
           ref: main
           path: .cache/published-site
           persist-credentials: false
@@ -58,7 +60,7 @@ jobs:
           PUBLIC_DIR: public
           RULEMESH_SKIP_PREVIOUS_DOWNLOAD: 1
           RULEMESH_PREVIOUS_DIR: .cache/published-site
-          RULEMESH_SITE_BASE: https://codingmesh.github.io/ruleset/
+          RULEMESH_SITE_BASE: ${{ env.PAGES_URL }}
         run: pnpm build
       - name: Verify generated contract
         run: |
@@ -128,18 +130,18 @@ jobs:
           chmod 600 "$RUNNER_TEMP/rulemesh-ssh/key"
           install -m 600 .github/github-deploy-known-hosts "$RUNNER_TEMP/rulemesh-ssh/known_hosts"
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/rulemesh-ssh/key -o IdentitiesOnly=yes -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=$RUNNER_TEMP/rulemesh-ssh/known_hosts -o StrictHostKeyChecking=yes"
-          git -C .cache/published-site remote set-url origin ssh://git@ssh.github.com:443/codingmesh/ruleset.git
-          git -C .cache/published-site config user.name codingmesh
-          git -C .cache/published-site config user.email codingmesh@users.noreply.github.com
+          git -C .cache/published-site remote set-url origin "ssh://git@ssh.github.com:443/$GITHUB_REPOSITORY_OWNER/ruleset.git"
+          git -C .cache/published-site config user.name thimley
+          git -C .cache/published-site config user.email thimley@users.noreply.github.com
           if ! git -C .cache/published-site diff --cached --quiet; then
-            git -C .cache/published-site commit -m "build: https://github.com/codingmesh/rulemesh/commit/$GITHUB_SHA"
+            git -C .cache/published-site commit -m "build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
             git -C .cache/published-site push origin HEAD:main
           fi
       - name: Wait for GitHub Pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (!inputs.source_ref || inputs.source_ref == github.sha)
         run: |
           for attempt in $(seq 1 30); do
-            marker=$(curl --fail --silent --show-error --location --max-time 20 "https://codingmesh.github.io/ruleset/deploy-check.txt?attempt=${attempt}" || true)
+            marker=$(curl --fail --silent --show-error --location --max-time 20 "${PAGES_URL}deploy-check.txt?attempt=${attempt}" || true)
             if [ "$marker" = "$GITHUB_SHA" ]; then exit 0; fi
             sleep 10
           done

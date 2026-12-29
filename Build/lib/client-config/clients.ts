@@ -2,7 +2,7 @@ import process from 'node:process';
 import type { ConfigTarget } from './routing-profile';
 import { nullthrow } from 'foxts/guard';
 
-export const SITE_BASE = process.env.RULEMESH_SITE_BASE ?? 'https://codingmesh.github.io/ruleset/';
+export const SITE_BASE = process.env.RULEMESH_SITE_BASE ?? 'https://thimley.github.io/ruleset/';
 export const variants = ['standard', 'advertising'] as const;
 export type Variant = typeof variants[number];
 export interface ClientDefinition {

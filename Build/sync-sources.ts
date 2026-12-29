@@ -97,7 +97,7 @@ async function main() {
     const content = [
       `# $ meta_title RuleMesh Ruleset - ${source.category}`,
       `# $ meta_description Synced from ${sources.upstream.repository}@${revision}.`,
-      '# $ meta_description Provenance and license details: https://github.com/codingmesh/rulemesh/blob/main/THIRD_PARTY_NOTICES.md',
+      '# $ meta_description Provenance and license details: https://github.com/thimley/rulemesh/blob/main/THIRD_PARTY_NOTICES.md',
       '', ...[...entries].sort(), ''
     ].join('\n');
     const destination = path.join(root, 'Source/domainset', `${source.category}.conf`);

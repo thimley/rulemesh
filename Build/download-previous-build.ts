@@ -14,7 +14,7 @@ import { requestWithLog } from './lib/fetch-retry';
 import { isDirectoryEmptySync } from './lib/misc';
 import { isCI } from 'ci-info';
 
-const GITHUB_CODELOAD_URL = 'https://codeload.github.com/codingmesh/ruleset/tar.gz/main';
+const GITHUB_CODELOAD_URL = 'https://codeload.github.com/thimley/ruleset/tar.gz/main';
 
 export const downloadPreviousBuild = task(require.main === module, __filename)(async (span) => {
   const directory = buildContext()?.previous ?? process.env.RULEMESH_PREVIOUS_DIR ?? path.join(CACHE_DIR, 'previous-build');

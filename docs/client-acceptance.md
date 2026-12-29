@@ -12,7 +12,7 @@
 | P04 自定义与维护 | Source/override单链维护、重应用及来源/worker扩展实验；已有46项独立组/分类请求和规则刷新/重启/底稿重组；真实HTTP节点provider刷新和完整配置API热载入通过 | 通过已列维护与更新机制 |
 | P05 站点与入口 | 规则树与Config分开；四客户端切换和8张卡片的URL/scheme对应正确。二维码改为卡片内原生details展开，展开后地址不变且图片加载成功；复制成功反馈、键盘切换和完整配置表单Enter校验实测通过；320/375/1280px无横向溢出，浅/深色配置页axe WCAG2 A/AA均0违规 | 本地通过 |
 | P06 工程、文档与许可 | TypeScript、68项测试、ESLint 0 error/25条既有warning通过；兼容writer、目录常量、worker注册及展示删除，来源/许可/研究保留；删除失效实施状态和设备验收门槛 | 通过 |
-| P07 公开交付身份 | 发布前，现有站点、8份配置、2份QR、4份Anthropic规则和部署标记共16个URL返回200，标记为ed766d95；新版本必须由既有main发布链核对对应提交标记及新China IP引用 | 既有URL通过；本次上线证据由[对应Actions](https://github.com/codingmesh/rulemesh/actions/workflows/main.yml)和deploy-check提供 |
+| P07 公开交付身份 | 发布前，现有站点、8份配置、2份QR、4份Anthropic规则和部署标记共16个URL返回200，标记为ed766d95；新版本必须由既有main发布链核对对应提交标记及新China IP引用 | 既有URL通过；本次上线证据由[对应Actions](https://github.com/thimley/rulemesh/actions/workflows/main.yml)和deploy-check提供 |
 
 本轮真实缺口及直接修正：
 

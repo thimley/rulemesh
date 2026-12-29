@@ -14,6 +14,7 @@ import { compareAndWriteFile } from './lib/create-file';
 import { appendArrayInPlace } from 'foxts/append-array-in-place';
 import { copyBuildFile, hasOutput, recordInput, settleBuildWork } from './lib/build-output';
 import { renderClientConfigs, clientConfigScript } from './lib/client-config-view';
+import { SITE_BASE } from './lib/client-config/clients';
 import { buildIdentity } from './lib/build-identity';
 import process from 'node:process';
 
@@ -105,9 +106,9 @@ export const buildPublic = task(require.main === module, __filename)(async (span
         '',
         '多客户端规则组与配置，基于 [SukkaW/Surge](https://github.com/SukkaW/Surge) 持续维护。',
         '',
-        '**[客户端配置与导入](https://codingmesh.github.io/ruleset/#configs)** · [规则目录](https://codingmesh.github.io/ruleset/#rules)',
+        `**[客户端配置与导入](${SITE_BASE}#configs)** · [规则目录](${SITE_BASE}#rules)`,
         '',
-        '本仓库由 [RuleMesh 源码仓库](https://github.com/codingmesh/rulemesh) 自动生成。规则修改、自定义维护和问题反馈请到源码仓库进行。',
+        '本仓库由 [RuleMesh 源码仓库](https://github.com/thimley/rulemesh) 自动生成。规则修改、自定义维护和问题反馈请到源码仓库进行。',
         '',
         '许可与归属见 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。'
       ],
@@ -168,10 +169,10 @@ function generateSiteHtml(tree: TreeTypeArray) {
 
         <meta property="og:title" content="RuleMesh">
         <meta property="og:type" content="Website">
-        <meta property="og:url" content="https://codingmesh.github.io/ruleset/">
+        <meta property="og:url" content="${SITE_BASE}">
         <meta property="og:description" content="Maintained multi-client rulesets based on SukkaW/Surge">
         <meta name="twitter:card" content="summary">
-        <link rel="canonical" href="https://codingmesh.github.io/ruleset/">
+        <link rel="canonical" href="${SITE_BASE}">
         <style>
           :root {
             --font-family: system-ui, -apple-system, "Segoe UI", "Roboto", "Ubuntu", "Cantarell", "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
@@ -785,8 +786,8 @@ function generateSiteHtml(tree: TreeTypeArray) {
       </head>
       <body>
         <main class="container">
-          <header class="site-header"><h1>RuleMesh</h1><nav class="site-nav" aria-label="RuleMesh 导航"><a href="#overview" data-nav="overview">概览</a><a href="#rules" data-nav="rules">规则目录</a><a href="#configs" data-nav="configs">客户端配置</a><a href="https://github.com/codingmesh/rulemesh">GitHub ↗</a></nav></header>
-          <section id="overview" data-view="overview"><p class="intro">按服务分类的规则组与多客户端配置，支持 Shadowrocket、Surge、Mihomo 和 sing-box。</p><div class="entry-grid"><article class="entry"><h2>规则目录</h2><p>沿用 Sukka 目录展示，按客户端和分类查找规则。</p><p><a href="#rules">浏览规则</a></p></article><article class="entry"><h2>客户端配置</h2><p>选择标准或广告档，使用自己的节点导入配置。</p><p><a href="#configs">选择配置</a></p></article><article class="entry"><h2>自定义与维护</h2><p>添加自己的规则，查看来源和维护文档。</p><p><a href="https://github.com/codingmesh/rulemesh">查看源码</a></p></article></div><p>基于 <a href="https://github.com/SukkaW/Surge">SukkaW/Surge</a> · <a href="LICENSE">AGPL-3.0</a></p></section>
+          <header class="site-header"><h1>RuleMesh</h1><nav class="site-nav" aria-label="RuleMesh 导航"><a href="#overview" data-nav="overview">概览</a><a href="#rules" data-nav="rules">规则目录</a><a href="#configs" data-nav="configs">客户端配置</a><a href="https://github.com/thimley/rulemesh">GitHub ↗</a></nav></header>
+          <section id="overview" data-view="overview"><p class="intro">按服务分类的规则组与多客户端配置，支持 Shadowrocket、Surge、Mihomo 和 sing-box。</p><div class="entry-grid"><article class="entry"><h2>规则目录</h2><p>沿用 Sukka 目录展示，按客户端和分类查找规则。</p><p><a href="#rules">浏览规则</a></p></article><article class="entry"><h2>客户端配置</h2><p>选择标准或广告档，使用自己的节点导入配置。</p><p><a href="#configs">选择配置</a></p></article><article class="entry"><h2>自定义与维护</h2><p>添加自己的规则，查看来源和维护文档。</p><p><a href="https://github.com/thimley/rulemesh">查看源码</a></p></article></div><p>基于 <a href="https://github.com/SukkaW/Surge">SukkaW/Surge</a> · <a href="LICENSE">AGPL-3.0</a></p></section>
           <section id="rules" data-view="rules" hidden><h2>规则目录</h2><ul class="tree">${treeHtml(tree, 0, closedRootFolders)}</ul></section>
           ${renderClientConfigs()}
         </main>

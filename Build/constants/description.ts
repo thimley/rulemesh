@@ -1,8 +1,8 @@
 export function createFileDescription(license = 'AGPL 3.0') {
   return [
     `License: ${license}`,
-    'Homepage: https://codingmesh.github.io/ruleset/',
-    'GitHub: https://github.com/codingmesh/rulemesh',
+    'Homepage: https://thimley.github.io/ruleset/',
+    'GitHub: https://github.com/thimley/rulemesh',
     'Based on: https://github.com/SukkaW/Surge'
   ];
 }

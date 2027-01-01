@@ -71,6 +71,8 @@ async function main() {
       { host: 'api.smoot.apple.cn', ip: '198.51.100.3', expected: 'geo' },
       { host: 'icloud.com', ip: '198.51.100.8', expected: 'direct' },
       { host: 'download.windowsupdate.com', ip: '198.51.100.9', expected: 'direct' },
+      { host: 's3.cn-north-1.amazonaws.com.cn', ip: '198.51.100.3', expected: 'geo' },
+      { host: 's3.us-west-2.amazonaws.com', ip: '198.51.100.3', expected: 'downloads' },
       { host: 'upload.bytedanceapi.com', ip: '198.51.100.3', expected: 'geo' },
       { host: 'douban.fm', ip: '198.51.100.3', expected: 'geo' },
       { host: 'google.cn', ip: '198.51.100.3', expected: 'service' },

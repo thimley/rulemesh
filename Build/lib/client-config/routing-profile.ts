@@ -19,8 +19,8 @@ const serviceOrder = [
   'gitlab', 'jetbrains', 'developer', 'game-download', 'game-downloads', 'steam-cn', 'steam', 'epic-games', 'playstation',
   'xbox', 'nintendo', 'stream', 'stream_us', 'stream_eu', 'stream_hk', 'stream_tw', 'stream_jp', 'stream_kr'
 ];
-const platformOrder = ['downloads', 'apple', 'google', 'microsoft', 'aws', 'digitalocean', 'cloudflare', 'games-cn', 'games', 'download', 'cdn', 'speedtest', 'cloudmounter'];
-const domesticOrder = ['cdn-cn', 'neteasemusic', 'sogouinput'];
+const platformOrder = ['downloads', 'apple', 'google', 'microsoft', 'aws-cn', 'aws', 'digitalocean', 'cdn-cn', 'cloudflare', 'games-cn', 'games', 'download', 'cdn', 'speedtest', 'cloudmounter'];
+const domesticOrder = ['neteasemusic', 'sogouinput'];
 const privateOrder = ['lan', 'private', 'private.resolve'];
 const directOrder = ['direct'];
 const advertisingOrder = ['advertising', 'reject', 'reject_extra', 'reject_phishing', 'reject-drop', 'reject-no-drop', 'reject-url-regex', 'reject_sukka'];
@@ -54,7 +54,7 @@ export const policyGroups: PolicyGroup[] = [
   { id: 'games', categories: ['steam', 'epic-games', 'playstation', 'xbox', 'nintendo', 'games'], defaultPolicy: 'PROXY' },
   { id: 'downloads', categories: ['game-download', 'game-downloads', 'downloads', 'download', 'cdn-global', 'cdn', 'aws', 'cloudflare', 'digitalocean', 'speedtest', 'cloudmounter'], defaultPolicy: 'PROXY' },
   { id: 'direct', categories: ['direct'], defaultPolicy: 'DIRECT' },
-  { id: 'china', categories: ['china', 'cdn-cn', 'apple-cn', 'apple_cn', 'steam-cn', 'games-cn', 'bilibili', 'domestic', 'domestic_cdn', 'neteasemusic', 'sogouinput'], defaultPolicy: 'DIRECT' },
+  { id: 'china', categories: ['china', 'aws-cn', 'cdn-cn', 'apple-cn', 'apple_cn', 'steam-cn', 'games-cn', 'bilibili', 'domestic', 'domestic_cdn', 'neteasemusic', 'sogouinput'], defaultPolicy: 'DIRECT' },
   { id: 'private', categories: ['private', 'private.resolve', 'lan'], defaultPolicy: 'DIRECT' },
   { id: 'advertising', categories: advertisingOrder, defaultPolicy: 'REJECT' },
   { id: 'fallback', categories: ['global', 'global-services', 'global_plus', 'global-tld'], defaultPolicy: 'PROXY' }

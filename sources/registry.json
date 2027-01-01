@@ -47,6 +47,11 @@
       "license": "GPL-3.0"
     },
     {
+      "category": "aws-cn",
+      "path": "geo/geosite/aws-cn.list",
+      "license": "GPL-3.0"
+    },
+    {
       "category": "bilibili",
       "path": "geo/geosite/bilibili.list",
       "license": "GPL-3.0"

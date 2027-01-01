@@ -497,6 +497,104 @@
       "reason": "Firebase Cloud Messaging API or client installation endpoint, under the Google policy",
       "evidence": "https://firebase.google.com/docs/cloud-messaging/network-configuration",
       "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "anthropic",
+      "value": "anthropic.auth0.com",
+      "reason": "Community compatibility for the Anthropic login tenant and CDN alias, scoped to the exact host.",
+      "evidence": "https://github.com/VPSDance/ai-proxy-rules/blob/7be6707719cebc4664fb85e4fdc6ee6762bcfa2c/data/providers/anthropic.yaml#L50-L52",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "anthropic",
+      "value": "anthropic.com.cdn.cloudflare.net",
+      "reason": "Community compatibility for the Anthropic login tenant and CDN alias, scoped to the exact host.",
+      "evidence": "https://github.com/VPSDance/ai-proxy-rules/blob/7be6707719cebc4664fb85e4fdc6ee6762bcfa2c/data/providers/anthropic.yaml#L50-L52",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "openai",
+      "value": "openai-api.arkoselabs.com",
+      "reason": "Community compatibility for the OpenAI challenge tenant only. Other applications also use Arkose.",
+      "evidence": "https://github.com/ma-wenqian/ai-proxy-rules/blob/b8054cd055813f9a1b04f5113eef3f0ca13022f2/rules/openai.list",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "openai",
+      "value": ".openai.fm",
+      "reason": "OpenAI voice synthesis demo identified in the community domain review.",
+      "evidence": "https://github.com/openai/openai-fm/blob/f8679a4a3c5cc605e80b72fa0970d4bfbb64d243/README.md",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": ".geminicli.com",
+      "reason": "Gemini CLI, developer tools and app entry points from the community review. Do not claim the shared Google Cloud APIs.",
+      "evidence": "https://github.com/Maverick3a1/Net/pull/2",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": ".aistudio.google",
+      "reason": "Gemini CLI, developer tools and app entry points from the community review. Do not claim the shared Google Cloud APIs.",
+      "evidence": "https://github.com/Maverick3a1/Net/pull/2",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": ".codeassist.google",
+      "reason": "Gemini CLI, developer tools and app entry points from the community review. Do not claim the shared Google Cloud APIs.",
+      "evidence": "https://github.com/Maverick3a1/Net/pull/2",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": "gemini.app.google",
+      "reason": "Gemini CLI, developer tools and app entry points from the community review. Do not claim the shared Google Cloud APIs.",
+      "evidence": "https://github.com/Maverick3a1/Net/pull/2",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": "gemini.cloud.google.com",
+      "reason": "Gemini CLI, developer tools and app entry points from the community review. Do not claim the shared Google Cloud APIs.",
+      "evidence": "https://github.com/Maverick3a1/Net/pull/2",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": "mixboard.google.com",
+      "reason": "Gemini CLI, developer tools and app entry points from the community review. Do not claim the shared Google Cloud APIs.",
+      "evidence": "https://github.com/Maverick3a1/Net/pull/2",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "copilotstudio.microsoft.com",
+      "reason": "Copilot Studio application endpoint before broader Microsoft rules.",
+      "evidence": "https://github.com/Maverick3a1/Net/pull/2",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "developer",
+      "value": ".spring.io",
+      "reason": "Spring developer services and JitPack artifact repository.",
+      "evidence": "https://github.com/ACL4SSR/ACL4SSR/blob/a901ebd628df86146e4cea79a458b13c1c824843/Clash/Ruleset/Developer.list",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "developer",
+      "value": ".jitpack.io",
+      "reason": "Spring developer services and JitPack artifact repository.",
+      "evidence": "https://github.com/ACL4SSR/ACL4SSR/blob/a901ebd628df86146e4cea79a458b13c1c824843/Clash/Ruleset/Developer.list",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "nintendo",
+      "value": ".nintendo.com.au",
+      "reason": "Australian Nintendo support and store covered by the regional community category.",
+      "evidence": "https://github.com/ACL4SSR/ACL4SSR/blob/a901ebd628df86146e4cea79a458b13c1c824843/Clash/Ruleset/Nintendo.list",
+      "checkedAt": "2027-01-01"
     }
   ],
   "remove": [

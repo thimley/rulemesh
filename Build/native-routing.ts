@@ -1,6 +1,7 @@
 import { createServer as createHttpServer, request } from 'node:http';
 import { createServer as createTcpServer, createConnection } from 'node:net';
 import { createSocket } from 'node:dgram';
+import { Resolver } from 'node:dns/promises';
 import { spawn } from 'node:child_process';
 import { mkdtemp, writeFile, mkdir, readFile, copyFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -22,19 +23,33 @@ async function main() {
     ]);
   }
   const dns = createSocket('udp4');
+  const domesticDns = createSocket('udp4');
   const proxyServers: ReturnType<typeof createHttpServer>[] = [];
   try {
     const answers = new Map<string, string>();
-    dns.on('message', (packet, remote) => {
-      let offset = 12; const labels: string[] = [];
-      while (packet[offset]) { const size = packet[offset]; labels.push(packet.subarray(offset + 1, offset + 1 + size).toString()); offset += size + 1; }
-      const host = labels.join('.'); const end = offset + 5; const type = packet.readUInt16BE(offset + 1); const ip = answers.get(host);
-      const header = Buffer.from(packet.subarray(0, 12)); header.writeUInt16BE(ip ? 0x8180 : 0x8183, 2); header.writeUInt16BE(ip && type === 1 ? 1 : 0, 6); header.writeUInt16BE(0, 8); header.writeUInt16BE(0, 10);
-      const record = ip && type === 1 ? Buffer.from([0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 1, 0, 4, ...ip.split('.').map(Number)]) : Buffer.alloc(0);
-      dns.send(Buffer.concat([header, packet.subarray(12, end), record]), remote.port, remote.address);
-    });
-    await new Promise<void>(accept => dns.bind(0, '127.0.0.1', accept));
-    const dnsPort = dns.address().port; const proxyPorts: Record<string, number> = {};
+    const domesticAnswer = '198.51.100.40';
+    const otherAnswer = '198.51.100.41';
+    const dnsCases = new Map([
+      ['upload.bytedanceapi.com', domesticAnswer],
+      ['s3.cn-north-1.amazonaws.com.cn', domesticAnswer],
+      ['google.cn', otherAnswer],
+      ['download.windowsupdate.com', otherAnswer]
+    ]);
+    const bindResolver = async (socket: typeof dns, response: string) => {
+      socket.on('message', (packet, remote) => {
+        let offset = 12; const labels: string[] = [];
+        while (packet[offset]) { const size = packet[offset]; labels.push(packet.subarray(offset + 1, offset + 1 + size).toString()); offset += size + 1; }
+        const host = labels.join('.'); const end = offset + 5; const type = packet.readUInt16BE(offset + 1); const ip = dnsCases.has(host) ? response : answers.get(host);
+        const header = Buffer.from(packet.subarray(0, 12)); header.writeUInt16BE(ip ? 0x8180 : 0x8183, 2); header.writeUInt16BE(ip && type === 1 ? 1 : 0, 6); header.writeUInt16BE(0, 8); header.writeUInt16BE(0, 10);
+        const record = ip && type === 1 ? Buffer.from([0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 1, 0, 4, ...ip.split('.').map(Number)]) : Buffer.alloc(0);
+        socket.send(Buffer.concat([header, packet.subarray(12, end), record]), remote.port, remote.address);
+      });
+      await new Promise<void>(accept => socket.bind(0, '127.0.0.1', accept));
+      return socket.address().port;
+    };
+    const dnsPort = await bindResolver(dns, otherAnswer);
+    const domesticPort = await bindResolver(domesticDns, domesticAnswer);
+    const proxyPorts: Record<string, number> = {};
     const distinctServices = new Set(['anthropic', 'openai', 'copilot', 'developer', 'netflix']);
     for (const category of ['private', 'service', 'direct', 'generic', 'geo', 'downloads', ...distinctServices]) {
       const proxy = createHttpServer((_req, response) => response.end(category));
@@ -46,9 +61,8 @@ async function main() {
     async function fetchVia(port: number, host: string) { return new Promise<string>((accept, reject) => { const req = request({ host: '127.0.0.1', port, path: `http://${host}/`, headers: { Host: host }, timeout: 5000 }, response => { let body = ''; response.on('data', chunk => body += chunk); response.on('end', () => accept(body)); }); req.on('error', reject); req.on('timeout', () => req.destroy(new Error('timeout'))); req.end(); }); }
     const directGroups = new Set(['apple', 'microsoft', 'direct']);
     const groupRoute = (name: string) => distinctServices.has(name) ? name : name === 'private' ? 'private' : name === 'china' ? 'geo' : name === 'downloads' ? 'downloads' : name === 'fallback' ? 'generic' : directGroups.has(name) ? 'direct' : name === 'advertising' ? 'REJECT' : 'service';
-    // Voice relays rotate. Probe the aggregate feed to catch a stale dedicated
-    // subscription even if the general AI selector still routes that address.
-    const aiRules = await readFile(join(output, 'Shadowrocket/ip/ai.conf'), 'utf8');
+    // The aggregate also carries unrelated AI addresses. Probe the dedicated feed.
+    const aiRules = await readFile(join(output, 'Shadowrocket/ip/openai.no-resolve.conf'), 'utf8');
     const voice = /^IP-CIDR,([0-9.]+)\/\d+,no-resolve$/m.exec(aiRules)?.[1];
     assert(voice, 'No existing-address IPv4 Voice rule in the AI feed');
     const standardScenarios = [
@@ -87,16 +101,23 @@ async function main() {
       { host: '10.1.2.3', ip: '10.1.2.3', expected: 'private' }
     ];
     const variants = [{ name: 'standard', advertising: false, scenarios: standardScenarios }, { name: 'advertising', advertising: true, scenarios: [{ host: 'log.amemv.com', ip: '198.51.100.3', expected: 'rejected' }, { host: 'doubleclick.net', ip: '198.51.100.10', expected: 'rejected' }] }];
-    const results: Array<{ target: string, variant: string, checks: unknown[] }> = [];
+    const results: Array<{ target: string, variant: string, checks: unknown[], dnsChecks: number }> = [];
     for (const target of ['mihomo', 'singbox'] as const) {
       for (let variantIndex = 0, variantLength = variants.length; variantIndex < variantLength; variantIndex++) {
         const variant = variants[variantIndex]; const port = await freePort(); let configured: any;
+        const listener = createSocket('udp4');
+        await new Promise<void>(accept => listener.bind(0, '127.0.0.1', accept));
+        const listenPort = listener.address().port;
+        await new Promise<void>(accept => listener.close(accept));
         if (target === 'mihomo') {
           const base = stringify({ 'mixed-port': port, 'bind-address': '127.0.0.1', 'allow-lan': false, proxies: Object.entries(proxyPorts).map(([name, proxyPort]) => ({ name, type: 'http', server: '127.0.0.1', port: proxyPort })), dns: { enable: true, ipv6: false, 'enhanced-mode': 'redir-host', 'default-nameserver': [`127.0.0.1:${dnsPort}`], nameserver: [`udp://127.0.0.1:${dnsPort}`] } });
           const published = parse(await readFile(join(output, 'Config/mihomo', `${variant.name}.yaml`), 'utf8'));
           configured = { ...published, ...parse(base) };
           const policies = published.dns['nameserver-policy'];
-          Object.keys(policies).forEach(key => { policies[key] = configured.dns.nameserver; });
+          configured.dns.listen = `127.0.0.1:${listenPort}`;
+          Object.keys(policies).forEach(key => {
+            policies[key] = policies[key] === 'system' ? `udp://127.0.0.1:${domesticPort}` : configured.dns.nameserver;
+          });
           configured.dns['nameserver-policy'] = policies;
           for (const group of configured['proxy-groups']) group.proxies = [group.name === 'RuleMesh-Nodes' ? 'service' : groupRoute(group.name.replace('RuleMesh-', ''))];
           for (const provider of Object.values(configured['rule-providers']) as any[]) { const relative = new URL(provider.url).pathname.slice(new URL(SITE_BASE).pathname.length); provider.type = 'file'; provider.path = join(output, relative); delete provider.url; delete provider.interval; }
@@ -107,7 +128,12 @@ async function main() {
           configured = { ...published, ...nodes, outbounds: [...nodes.outbounds, ...published.outbounds.filter((outbound: any) => outbound.tag.startsWith('RuleMesh-'))], route: published.route };
           configured.dns.rules = published.dns.rules;
           configured.dns.final = published.dns.final;
-          configured.dns.servers = published.dns.servers.map((server: { tag: string }) => ({ ...nodes.dns.servers[0], tag: server.tag }));
+          configured.dns.servers = published.dns.servers.map((server: { tag: string }) => ({
+            ...nodes.dns.servers[0], tag: server.tag, server_port: server.tag === 'RuleMesh-Local' ? domesticPort : dnsPort
+          }));
+          // This inbound only delivers test queries to the published DNS rules.
+          configured.inbounds.push({ type: 'direct', tag: 'dns-probe', listen: '127.0.0.1', listen_port: listenPort, network: 'udp' });
+          configured.route.rules = [{ inbound: 'dns-probe', action: 'hijack-dns' }, ...configured.route.rules];
           for (const outbound of configured.outbounds) if (outbound.type === 'selector') outbound.outbounds = [outbound.tag === 'RuleMesh-Nodes' ? 'service' : groupRoute(outbound.tag.replace('RuleMesh-', ''))];
           for (const set of configured.route.rule_set) { const relative = new URL(set.url).pathname.slice(new URL(SITE_BASE).pathname.length); set.type = 'local'; set.path = join(output, relative); delete set.url; delete set.update_interval; delete set.download_detour; }
         }
@@ -121,13 +147,20 @@ async function main() {
             if (scenario.expected === 'rejected') { let observed = ''; try { observed = await fetchVia(port, scenario.host); } catch { observed = 'rejected'; } assert.equal(Object.hasOwn(proxyPorts, observed), false, JSON.stringify({ target, variant: variant.name, scenario, observed, logs })); checks.push({ host: scenario.host, observed: 'rejected' }); continue; }
             const observed = await fetchVia(port, scenario.host); assert.equal(observed, scenario.expected, JSON.stringify({ target, variant: variant.name, scenario, observed, logs })); checks.push({ host: scenario.host, observed });
           }
-          results.push({ target, variant: variant.name, checks });
+          const resolver = new Resolver({ timeout: 1500, tries: 2 });
+          resolver.setServers([`127.0.0.1:${listenPort}`]);
+          await Promise.all(Array.from(dnsCases, async ([host, expected]) => {
+            const records = await resolver.resolve4(host);
+            assert.deepEqual(records, [expected], `${target}/${variant.name} DNS policy for ${host}`);
+          }));
+          results.push({ target, variant: variant.name, checks, dnsChecks: dnsCases.size });
         } finally { if (child.exitCode === null) { child.kill('SIGTERM'); await new Promise<void>(accept => child.once('exit', () => accept())); } }
       }
     }
     await mkdir(join(temp, 'evidence'), { recursive: true }); await writeFile(join(temp, 'evidence/result.json'), JSON.stringify(results, null, 2)); console.log(JSON.stringify({ status: 'pass', results }, null, 2));
   } finally {
     dns.close();
+    domesticDns.close();
     await Promise.all(proxyServers.map(proxy => { proxy.closeAllConnections(); return new Promise<void>(accept => proxy.close(() => accept())); }));
   }
 }

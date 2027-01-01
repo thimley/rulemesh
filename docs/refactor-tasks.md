@@ -64,3 +64,13 @@
 - 四端核对 55 个同名 v2fly 分类，各有 16,633/16,637 个域名条件得到对应分类覆盖。差额为两个共享 LiveKit 后缀在两个分类的主动排除。28 条正则另行审查，不计入该分母。标准档 314 项国服游戏命中 china，广告档 311 项国内、3 项拒绝。GitHub 官方 144 个存储主机两档均命中开发组，抖音 71/71。OpenAI Voice 四端的 853 条 CIDR 对应官方全部 859 个地址。
 - Node 26.15.1、pnpm 12.8.1，类型检查、69 项测试、lint（0 错误、25 条未触及文件的既有警告）通过。完整构建及验收通过，804 个文件、8 份配置。Telegram 丢弃过期备用响应并在一次超时后重新获取有效配置。actionlint 与隔离 Git 目录的全分类差异摘要和 patch 演练通过。
 - Surge CLI、Mihomo 1.19.32、sing-box 1.14.3 两档配置检查通过，74 份 MRS、132 份 SRS 编译成功。Mihomo 和 sing-box 共 66 项隔离路由检查，另有 24 项双解析器 DNS 检查。未更换 China IP 快照，未触发线上 CI、发布或切换个人配置，未在真实账户上测试登录、上传及语音。
+
+### 2027-01-01 社区来源复核、China IP 更新及发布前评审（P01–P07）
+
+基线 `e1118f0858a8088c9628e44923e677f64cb2e624` 与读取的线上部署标记一致。上一节 57 类及 China IP 暂缓状态由本节更新。
+
+- [作者原稿、域名文件和讨论](community-ai-20270101.md)促成 OpenAI.fm 和三个兼容主机补充。Auth0、Arkose、Cloudflare 仅按租户精确匹配，当前客户端是否直接请求这些别名未实测。另依 [Maverick3a1 的 PR](https://github.com/Maverick3a1/Net/pull/2) 补 Gemini CLI、AI Studio 等 6 个 Google 服务入口和 Copilot Studio。未把共享 Google Cloud、MCP 站点和所有 LiveKit 中继归给单个 AI 应用。
+- [跨服务社区审查](community-services-20270101.md)补 Spring、JitPack、Nintendo 澳洲站。采用 [MetaCubeX AWS CN](https://github.com/MetaCubeX/meta-rules-dat/blob/f7d4039bdf0e2f62242dbf6822330e3c05f77df5/geo/geosite/aws-cn.list)，并将已有 cdn-cn 放在宽 Cloudflare 分类前。保留 2026-12-02 的游戏专属下载优先级与广告拒绝。未整体复制任何作者规则库。58 项固定源重新核验无差异。
+- [China IP](china-ip-20270101.md) 已更新至 f7d4039b。4,102 个 IPv4 与 1,305 个 IPv6 前缀在 List、Shadowrocket、Clash、sing-box 和 Surfboard 输出中逐地址区间一致，仍允许解析。标准档 6,987 个 CN 主机有 6,980 个命中 china，3 个命中 downloads，3 个命中 direct，1 个命中显式 global。26 个 AWS 中国区和 99 个国内 CDN 主机均命中 china。抖音两档均为 71/71。
+- 工程规范轴修复 sing-box DNS 服务器重复和缺引用、国内条件拆分后行号丢失，Voice 测试改从专用表取样。能力报告已回指 `Source/non_ip/domestic.conf:234`。需求轴保留旧 china URL 的窄范围，新配置启用 china-full，Surge 本地 DNS 按策略顺序引用同一规则。交集报告新增国内资源列，能区分区域与平台的先后关系，逐对比较不代表最终首命中。
+- 本地完整构建与验收通过，814 个文件、8 份配置。Surge 两档 CLI 检查通过。Mihomo 与 sing-box 分别使用两个可区分的回环 DNS，应答核对覆盖国内上传、AWS 中国、Google 中国域名与 Windows 更新。两档共 70 项路由、16 项 DNS 检查通过。未改运行中的客户端，未发布。正式站点更新仍须由 main 工作流对提交标记复验。

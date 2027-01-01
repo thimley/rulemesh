@@ -20,32 +20,20 @@ import { $$fetch } from './lib/fetch-retry';
 import { createGetDnsMappingRule } from './lib/dns-mapping';
 import { settleBuildWork } from './lib/build-output';
 
-async function getDomesticCdnDomainsRuleset() {
-  const domesticCdn = await readFileIntoProcessedArray(path.join(SOURCE_DIR, 'non_ip/domestic_cdn.conf'));
-  const getDnsMappingRuleWithWildcard = createGetDnsMappingRule(true);
-
-  Object.values(DOMESTIC_CDN).forEach(({ domains }) => {
-    appendArrayInPlace(domesticCdn, domains.flatMap(getDnsMappingRuleWithWildcard));
-  });
-
-  return domesticCdn;
+async function domesticSource(id: string, mappings: DNSMapping[]) {
+  const file = `non_ip/${id}.conf`;
+  const source = await readRuleSource(path.join(SOURCE_DIR, file), undefined, true);
+  if (!source) throw new Error(`Missing Source/${file}`);
+  const mappingRule = createGetDnsMappingRule(true);
+  const generated = mappings.flatMap(mapping => mapping.domains.flatMap(mappingRule));
+  return { file: `Source/${file}`, lines: source.lines, lineNumbers: source.lineNumbers, generated };
 }
 
-async function getDomesticAndDirectDomainsRuleset(domesticCdn: string[]) {
-  const domestics = await readFileIntoProcessedArray(path.join(SOURCE_DIR, 'non_ip/domestic.conf'));
+async function getDirectDomainsRuleset() {
   const directs = await readFileIntoProcessedArray(path.resolve(SOURCE_DIR, 'non_ip/direct.conf'));
   const lans: string[] = [];
 
   const getDnsMappingRuleWithWildcard = createGetDnsMappingRule(true);
-
-  [DOH_BOOTSTRAP, DOMESTICS].forEach((item) => {
-    Object.values(item).forEach(({ domains }) => {
-      appendArrayInPlace(domestics, domains.flatMap(getDnsMappingRuleWithWildcard));
-    });
-  });
-
-  // Keep legacy subscriptions inclusive of the CDN exceptions.
-  appendArrayInPlace(domestics, domesticCdn);
 
   Object.values(DIRECTS).forEach(({ domains }) => {
     appendArrayInPlace(directs, domains.flatMap(getDnsMappingRuleWithWildcard));
@@ -57,24 +45,41 @@ async function getDomesticAndDirectDomainsRuleset(domesticCdn: string[]) {
     appendArrayInPlace(lans, domains.flatMap(getDnsMappingRuleWithWildcard));
   });
 
-  return [domestics, directs, lans] as const;
+  return [directs, lans] as const;
 }
 
 export const buildDomesticRuleset = task(require.main === module, __filename)(async (span) => {
-  const domesticCdn = await getDomesticCdnDomainsRuleset();
-  const [domestics, directs, lans] = await getDomesticAndDirectDomainsRuleset(domesticCdn);
-  const china = await readRuleSource(path.join(SOURCE_DIR, 'domainset/china.conf'));
+  const [domestic, cdn, [directs, lans], china] = await settleBuildWork([
+    domesticSource('domestic', [...Object.values(DOH_BOOTSTRAP), ...Object.values(DOMESTICS)]),
+    domesticSource('domestic_cdn', Object.values(DOMESTIC_CDN)),
+    getDirectDomainsRuleset(),
+    readRuleSource(path.join(SOURCE_DIR, 'domainset/china.conf'))
+  ]);
   if (!china?.lines.length) throw new Error('Missing domestic domain data in Source/domainset/china.conf');
 
-  // The legacy subscription stays usable on its own. Complete profiles use the
-  // merged domain trie and a disjoint companion for conditions outside domainset.
   const domains: string[] = [];
-  const other: string[] = [];
-  for (let i = 0, len = domestics.length; i < len; i++) {
-    const rule = domestics[i];
-    if (rule.startsWith('DOMAIN,') || rule.startsWith('DOMAIN-SUFFIX,')) domains.push(rule);
-    else other.push(rule);
-  }
+  const companion = new RulesetOutput(span, 'china', 'non_ip')
+    .withTitle('RuleMesh Ruleset - China (additional conditions)')
+    .appendDescription(SHARED_DESCRIPTION, '', 'Non-domainset conditions from the Sukka domestic rules.');
+  // Filter the rules and their original locations together. Generated mappings
+  // have no source line and must not borrow a line number from either file.
+  const split = (lines: string[], file: string, locations?: number[]) => {
+    const other: string[] = [];
+    const lineNumbers: number[] = [];
+    for (let i = 0, len = lines.length; i < len; i++) {
+      const rule = lines[i];
+      if (rule.startsWith('DOMAIN,') || rule.startsWith('DOMAIN-SUFFIX,')) domains.push(rule);
+      else {
+        other.push(rule);
+        lineNumbers.push(locations?.[i] ?? i + 1);
+      }
+    }
+    companion.addFromRuleset(other, { file, lineNumbers });
+  };
+  [domestic, cdn].forEach(source => {
+    split(source.lines, source.file, source.lineNumbers);
+    split(source.generated, `generated:${source.file}`);
+  });
 
   // Preserve existing provider IDs, and namespace CDN providers so the same
   // provider can appear in both sources without overwriting its ruleset or DNS policy.
@@ -86,17 +91,20 @@ export const buildDomesticRuleset = task(require.main === module, __filename)(as
   const dataset: Array<[name: string, mapping: DNSMapping]> = ([DOH_BOOTSTRAP, domesticMappings, DIRECTS, LAN, HOSTS] as const).flatMap(Object.entries);
 
   return settleBuildWork([
+    // Existing profiles can load this URL before global exceptions. Never
+    // introduce whole-country suffixes through an automatic rule refresh.
     new DomainsetOutput(span, 'china')
+      .withTitle('RuleMesh Ruleset - China (legacy)')
+      .appendDescription(SHARED_DESCRIPTION, '', 'Domestic domain view for legacy profiles. Use china-full after international service exceptions.')
+      .addFromRuleset(domains)
+      .write(),
+    new DomainsetOutput(span, 'china-full')
       .withTitle(china.title)
       .appendDescription(SHARED_DESCRIPTION, '', ...china.descriptions, 'Includes Sukka domestic and domestic CDN domains.')
       .addFromRuleset(domains)
       .addFromDomainset(china.lines)
       .write(),
-    new RulesetOutput(span, 'china', 'non_ip')
-      .withTitle('RuleMesh Ruleset - China (additional conditions)')
-      .appendDescription(SHARED_DESCRIPTION, '', 'Non-domainset conditions from the Sukka domestic rules.')
-      .addFromRuleset(other)
-      .write(),
+    companion.write(),
     new RulesetOutput(span, 'domestic', 'non_ip')
       .withTitle('Sukka\'s Ruleset - Domestic Domains')
       .appendDescription(
@@ -104,7 +112,10 @@ export const buildDomesticRuleset = task(require.main === module, __filename)(as
         '',
         'This file contains known addresses that are avaliable in the Mainland China.'
       )
-      .addFromRuleset(domestics)
+      .addFromRuleset(domestic.lines, domestic)
+      .addFromRuleset(domestic.generated)
+      .addFromRuleset(cdn.lines, cdn)
+      .addFromRuleset(cdn.generated)
       .write(),
     new RulesetOutput(span, 'domestic_cdn', 'non_ip')
       .withTitle('Sukka\'s Ruleset - Domestic CDN Domains')
@@ -114,7 +125,8 @@ export const buildDomesticRuleset = task(require.main === module, __filename)(as
         'This file contains CDN domains of domestic services that have somewhat optimal performance both in China and abroad.',
         'All entries are included in the domestic ruleset as well.'
       )
-      .addFromRuleset(domesticCdn)
+      .addFromRuleset(cdn.lines, cdn)
+      .addFromRuleset(cdn.generated)
       .write(),
     new RulesetOutput(span, 'direct', 'non_ip')
       .withTitle('Sukka\'s Ruleset - Direct Rules')

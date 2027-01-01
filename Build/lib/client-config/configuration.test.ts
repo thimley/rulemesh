@@ -50,6 +50,10 @@ describe('client configuration composition', () => {
       expect(singboxConfig.experimental.cache_file).toEqual({ enabled: true, path: 'custom-cache.db', cache_id: 'custom' });
       expect(await composeClientConfiguration('mihomo', input, false, undefined, root)).toEqual(composed);
       await expect(composeClientConfiguration('mihomo', composed, false, undefined, root)).toBeRejectedWith(Error, 'Reserved RuleMesh proxy or group name: RuleMesh-Nodes');
+      const missing = JSON.stringify({ ...JSON.parse(singboxBase), dns: { final: 'missing' } });
+      await expect(composeClientConfiguration('singbox', missing, false, undefined, root)).toBeRejectedWith(Error, 'Unknown DNS final server: missing');
+      const duplicateDns = JSON.stringify({ ...JSON.parse(singboxBase), dns: { servers: [{ tag: 'same' }, { tag: 'same' }] } });
+      await expect(composeClientConfiguration('singbox', duplicateDns, false, undefined, root)).toBeRejectedWith(Error, 'Duplicate DNS server: same');
       const duplicate = JSON.stringify({ outbounds: [{ tag: 'node', type: 'http' }, { tag: 'node', type: 'http' }] });
       await expect(composeClientConfiguration('singbox', duplicate, false, undefined, root)).toBeRejectedWith(Error, 'Duplicate outbound tag: node');
     } finally {

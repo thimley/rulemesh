@@ -2,6 +2,10 @@
 
 2027-01-01 UTC。版本基线为 `e1118f08` 加上同日[国内域名修订](domestic-domains-20270101.md)。本轮保留 [SukkaW/Surge 6172daf8](https://github.com/SukkaW/Surge/tree/6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62) 的构建链，选择性吸收 [a4a5e43b](https://github.com/SukkaW/Surge/tree/a4a5e43b54e804273ed3747055bef11e12bcaef2/Source) 的规则变化。本文的分类顺序、来源和检查结果更新了此前国内专项研究中的相应结论。原研究记录保留其当时的测量值。
 
+## 发布候选的后续变化
+
+下方 57 类表格记录首轮审查。后续基于[社区 AI 资料](community-ai-20270101.md)、[跨服务资料](community-services-20270101.md)与[中国 IP 算法说明](china-ip-20270101.md)更新。当前共 58 类，新增 AWS 中国区数据源，调整国内 CDN 顺序，补 14 条可追溯修正。原 56 类加上 games-cn 和 aws-cn，有 42 类源内容变化，合计 +821 / −424。当前四端同类核对结果为 16,659/16,663（56 个同名 v2fly 类别，不计 30 条正则，差额仍为共享 LiveKit 两项各重复两次）。国内规则的完整订阅为 `domainset/china-full`，旧 `domainset/china` 保留兼容范围。具体顺序见[配置迁移](domestic-domains-20270101.md#配置迁移)。
+
 ## 订阅与分流
 
 四端的标准与广告配置已经引用新增资源。自配订阅请核对下表，按列出的分类选择原有策略，遵守[策略顺序](../Build/lib/client-config/routing-profile.ts)。仅更新域名列表会遗漏专用主机模式和 IP 规则。

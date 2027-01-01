@@ -129,8 +129,8 @@ export async function acceptArtifacts(root = PUBLIC_DIR) {
       const { references, text } = artifact;
       const domains = references.filter(ref => ref.partition !== 'ip');
       const china = domains.filter(ref => ref.policy === 'china');
-      assert(china.some(ref => ref.partition === 'domainset' && ref.id === 'china'), `Missing CN domainset: ${relative}`);
-      assert(!domains.some(ref => ref.id === 'domestic' || ref.id === 'domestic_cdn'), `Duplicate domestic subscription: ${relative}`);
+      assert(china.some(ref => ref.partition === 'domainset' && ref.id === 'china-full'), `Missing CN domainset: ${relative}`);
+      assert(!domains.some(ref => ref.id === 'domestic' || ref.id === 'domestic_cdn' || (ref.partition === 'domainset' && ref.id === 'china')), `Duplicate domestic subscription: ${relative}`);
       if (client.id === 'shadowrocket') {
         assert(text.split('\n').includes('dns-direct-system = true'), 'Direct domain rules must use system DNS');
         const updates = text.split('\n').filter(line => line.startsWith('update-url'));
@@ -142,11 +142,12 @@ export async function acceptArtifacts(root = PUBLIC_DIR) {
         const expected = references.map(reference => `${client.id === 'surge' && reference.partition === 'domainset' ? 'DOMAIN-SET' : 'RULE-SET'},${SITE_BASE}${reference.path},${client.id === 'surge' ? 'RuleMesh-' : ''}${reference.policy}`);
         assert.deepEqual(rows, expected, `Routing references/order differ: ${relative}`);
         if (client.id === 'surge') {
-          const hosts = new Set(text.slice(text.indexOf('[Host]')).split('\n'));
-          for (let i = 0, len = china.length; i < len; i++) {
-            const ref = china[i];
-            assert(hosts.has(`${ref.partition === 'domainset' ? 'DOMAIN-SET' : 'RULE-SET'}:${SITE_BASE}${ref.path} = server:system`), `Missing Surge DNS binding: ${ref.tag}`);
-          }
+          const hosts = text.slice(text.indexOf('[Host]')).split('\n').filter(row => row.startsWith('DOMAIN-SET:') || row.startsWith('RULE-SET:'));
+          const expectedHosts = domains.map(ref => {
+            const resolver = ref.policy === 'china' || ref.policy === 'private' ? 'system' : 'https://cloudflare-dns.com/dns-query';
+            return `${ref.partition === 'domainset' ? 'DOMAIN-SET' : 'RULE-SET'}:${SITE_BASE}${ref.path} = server:${resolver}`;
+          });
+          assert.deepEqual(hosts, expectedHosts, 'Surge DNS differs from domain routing');
         }
       } else if (client.id === 'mihomo') {
         const document = object(parse(text), 'Mihomo config');

@@ -13,13 +13,13 @@ describe('client routing profile', () => {
     // These overlaps cross service, platform and domestic boundaries. Checking
     // independent priority pairs avoids mirroring the renderer's own order.
     const priorityPairs = [
-      ['aws-cn', 'aws'], ['cdn-cn', 'cloudflare'], ['cloudflare', 'china'],
+      ['aws-cn', 'aws'], ['cdn-cn', 'cloudflare'], ['cloudflare', 'china-full'],
       ['anthropic', 'ai-other'], ['openai', 'ai-other'], ['openai-api.no-resolve', 'ai'], ['gemini', 'google'],
       ['xai', 'twitter'], ['meta', 'ai-other'], ['cursor', 'ai-other'], ['openrouter', 'ai-other'],
       ['copilot', 'github'], ['copilot', 'microsoft'], ['apple-intelligence', 'apple'],
       ['youtube', 'google'], ['netflix', 'stream'], ['apple-cn', 'apple'], ['apple_cn', 'apple'],
       ['steam-cn', 'steam'], ['game-download', 'steam'], ['game-downloads', 'games'], ['games-cn', 'games'], ['epic-games', 'games-cn'], ['github', 'cloudflare'],
-      ['game-downloads', 'epic-games'], ['game-download', 'steam-cn'], ['stream_us', 'cloudflare'], ['stream_tw', 'china'], ['direct', 'downloads'], ['private', 'global'], ['global', 'china'], ['global-services', 'china'], ['china', 'global-tld'], ['cdn-global', 'china'], ['tiktok', 'china']
+      ['game-downloads', 'epic-games'], ['game-download', 'steam-cn'], ['stream_us', 'cloudflare'], ['stream_tw', 'china-full'], ['direct', 'downloads'], ['private', 'global'], ['global', 'china-full'], ['global-services', 'china-full'], ['china-full', 'global-tld'], ['cdn-global', 'china-full'], ['tiktok', 'china-full']
     ];
     const order = orderedCategories(new Set(priorityPairs.flat()), false);
     for (let i = 0, len = priorityPairs.length; i < len; i++) {

@@ -54,7 +54,7 @@ export const policyGroups: PolicyGroup[] = [
   { id: 'games', categories: ['steam', 'epic-games', 'playstation', 'xbox', 'nintendo', 'games'], defaultPolicy: 'PROXY' },
   { id: 'downloads', categories: ['game-download', 'game-downloads', 'downloads', 'download', 'cdn-global', 'cdn', 'aws', 'cloudflare', 'digitalocean', 'speedtest', 'cloudmounter'], defaultPolicy: 'PROXY' },
   { id: 'direct', categories: ['direct'], defaultPolicy: 'DIRECT' },
-  { id: 'china', categories: ['china', 'aws-cn', 'cdn-cn', 'apple-cn', 'apple_cn', 'steam-cn', 'games-cn', 'bilibili', 'domestic', 'domestic_cdn', 'neteasemusic', 'sogouinput'], defaultPolicy: 'DIRECT' },
+  { id: 'china', categories: ['china', 'china-full', 'aws-cn', 'cdn-cn', 'apple-cn', 'apple_cn', 'steam-cn', 'games-cn', 'bilibili', 'domestic', 'domestic_cdn', 'neteasemusic', 'sogouinput'], defaultPolicy: 'DIRECT' },
   { id: 'private', categories: ['private', 'private.resolve', 'lan'], defaultPolicy: 'DIRECT' },
   { id: 'advertising', categories: advertisingOrder, defaultPolicy: 'REJECT' },
   { id: 'fallback', categories: ['global', 'global-services', 'global_plus', 'global-tld'], defaultPolicy: 'PROXY' }
@@ -81,6 +81,10 @@ export function unmappedCategories(available: Set<string>) {
 // Exclude standalone subscriptions only when their replacement views exist.
 export function selectProfileRules(partition: Partition, available: Set<string>) {
   const ids = new Set(available);
+  if (partition === 'domainset' && ids.has('china')) {
+    if (!ids.has('china-full')) throw new Error('Missing merged domestic domain view');
+    ids.delete('china');
+  }
   if (partition === 'domainset' && ids.has('global')) {
     if (!ids.has('global-services') || !ids.has('global-tld')) throw new Error('Missing international domain views');
     ids.delete('global');
@@ -94,9 +98,9 @@ export function selectProfileRules(partition: Partition, available: Set<string>)
 
 export function orderedCategories(available: Set<string>, includeAdvertising: boolean, ip = false) {
   const selected: string[] = [];
-  // The legacy domestic subscriptions are already included in china. Its
+  // The legacy subscriptions are already included in china-full. Its
   // broad suffixes must come after every explicit international exception.
-  const last = ip ? genericOrder : [...genericOrder, 'china', 'global-tld'];
+  const last = ip ? genericOrder : [...genericOrder, 'china-full', 'china', 'global-tld'];
   const append = (ids: string[]) => {
     for (let i = 0, len = ids.length; i < len; i++) {
       const id = ids[i];

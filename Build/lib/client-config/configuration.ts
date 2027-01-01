@@ -14,7 +14,7 @@ const INI_SECTION = /^\[([^\]]+)]\s*$/;
 const POLICY_PATH = /policy-path\s*=/;
 const PROXY_NAME = /^([^#;=]+)=/;
 const NEWLINE = /\r?\n/;
-const DNS_SETTING = /^\s*(?:dns-server|encrypted-dns-server)\s*=/;
+const DNS_SETTING = /^\s*(dns-server|encrypted-dns-server)\s*=\s*([^#;]+)/;
 
 export async function clientReferences(target: ConfigTarget, advertising: boolean, base = SITE_BASE, root = PUBLIC_DIR): Promise<RuleReference[]> {
   validateSiteBase(base);
@@ -148,13 +148,23 @@ async function surgeConfiguration(nodeBase: string, advertising: boolean, base: 
   const general = parts.get('General') ?? [];
   if (!general.some(line => DNS_SETTING.test(line))) general.push('dns-server = system', 'encrypted-dns-server = https://cloudflare-dns.com/dns-query', 'encrypted-dns-follow-outbound-mode = true', 'ipv6 = false');
   parts.set('General', general);
-  // Surge resolves proxied requests remotely and shares [Rule] resources by URL.
+  // Surge uses first-match order for local lookups. Explicit user mappings
+  // come first. Protect international exceptions before broad country sets.
+  let upstream = 'system';
+  for (let i = 0, len = general.length; i < len; i++) {
+    const setting = DNS_SETTING.exec(general[i]);
+    if (!setting) continue;
+    upstream = setting[2].trim();
+    if (setting[1] === 'encrypted-dns-server') break;
+  }
   const hosts = parts.get('Host') ?? [];
+  const custom = new Set(hosts.map(line => line.slice(0, line.indexOf('=')).trim()));
   for (let i = 0, len = references.length; i < len; i++) {
     const reference = references[i];
-    if (reference.partition === 'ip' || reference.policy !== 'china') continue;
+    if (reference.partition === 'ip') break;
     const key = `${reference.partition === 'domainset' ? 'DOMAIN-SET' : 'RULE-SET'}:${base}${reference.path}`;
-    if (!hosts.some(line => line.slice(0, line.indexOf('=')).trim() === key)) hosts.push(`${key} = server:system`);
+    const system = reference.policy === 'china' || reference.policy === 'private';
+    if (!custom.has(key)) hosts.push(`${key} = server:${system ? 'system' : upstream}`);
   }
   parts.set('Host', hosts);
   return renderIni(parts);
@@ -240,14 +250,13 @@ async function singboxConfiguration(nodeBase: string, advertising: boolean, base
   for (let i = 0, len = ipReferences.length; i < len; i++) if (modes[i] === 'resolve') append(ipReferences[i]);
   const dns = object(document.dns ?? {}, 'sing-box DNS');
   const servers = objects(dns.servers, 'DNS servers');
-  if (servers.some(server => server.tag === local)) throw new Error(`Reserved RuleMesh DNS server: ${local}`);
-  if (servers.length && !servers[0].tag && !dns.final) {
-    const defaultTag = 'RuleMesh-DefaultDNS';
-    if (servers.some(server => server.tag === defaultTag)) throw new Error(`Reserved RuleMesh DNS server: ${defaultTag}`);
-    servers[0].tag = defaultTag;
-  }
+  const dnsTags = servers.flatMap(server => (server.tag === undefined ? [] : [name(server.tag, 'DNS server tag')]));
+  validateNames(dnsTags, 'DNS server');
+  if (servers.length && !servers[0].tag && dns.final === undefined) servers[0].tag = 'RuleMesh-DefaultDNS';
   const dnsRules = objects(dns.rules, 'DNS rules');
-  const fallback = dns.final ?? servers[0]?.tag ?? local;
+  const finalTag = dns.final === undefined ? undefined : name(dns.final, 'DNS final');
+  if (finalTag && !dnsTags.includes(finalTag)) throw new Error(`Unknown DNS final server: ${finalTag}`);
+  const fallback = finalTag ?? servers[0]?.tag ?? local;
   route.default_domain_resolver ??= fallback;
   servers.push({ type: 'local', tag: local });
   const groupsForDns = dnsGroups(references);

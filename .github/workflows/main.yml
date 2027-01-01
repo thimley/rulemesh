@@ -122,7 +122,7 @@ jobs:
                    END { for (file in changed) printf "%s  +%d -%d\n", file, added[file], removed[file] }' | sort
             echo 'Domestic overlaps by other policy'
             git -C .cache/published-site diff --cached -U0 -- Internal/domestic-conflicts.tsv |
-              awk -F '\t' 'NF == 5 && /^[+-]/ && $1 !~ /policy$/ { changes[$1]++ }
+              awk -F '\t' 'NF == 6 && /^[+-]/ && $1 !~ /policy$/ { changes[$1 " vs " $3]++ }
                    END { for (k in changes) print "Overlap", k, changes[k] }' | sort
             echo '```'
             echo '## Generated ruleset diff'

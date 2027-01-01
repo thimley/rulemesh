@@ -43,29 +43,44 @@ export function domesticConflicts(china: HostnameTrie<string>, rules: string[]) 
 
 export async function domesticReview(root = PUBLIC_DIR) {
   const references = (await clientReferences('shadowrocket', true, undefined, root)).filter(ref => ref.partition !== 'ip');
-  const index = references.findIndex(ref => ref.partition === 'domainset' && ref.id === 'china');
+  const index = references.findIndex(ref => ref.partition === 'domainset' && ref.id === 'china-full');
   if (index < 0 || references.slice(index).some(ref => ref.policy !== 'china' && ref.id !== 'global-tld')) throw new Error('Broad CN set must follow all protected domain policies');
-  const source = await readRuleSource(path.join(root, references[index].path));
-  if (!source) throw new Error('Missing generated CN domain set');
-  const china = new HostnameTrie<string>();
-  for (let i = 0, len = source.lines.length; i < len; i++) {
-    const line = source.lines[i];
-    const [type, host] = line.split(',', 2);
-    if (host === MARKER_DOMAIN) continue;
-    if (type !== 'DOMAIN' && type !== 'DOMAIN-SUFFIX') throw new Error(`Unexpected CN condition: ${line}`);
-    const entry = type === 'DOMAIN' ? host : '.' + host;
-    china.add(entry, entry);
-  }
-  if (!china.size) throw new Error('Empty generated CN domain set');
-  const report = ['policy\tresource\tchina\tother-rule\tpriority'];
+  // Each regional view has its own priority. Combining them in one trie
+  // would hide a more specific domestic exception under a country suffix.
+  const views = await Promise.all(references.map(async (ref, order) => {
+    if (ref.policy !== 'china') return null;
+    const source = await readRuleSource(path.join(root, ref.path));
+    if (!source) throw new Error(`Missing generated domestic rules: ${ref.path}`);
+    const china = new HostnameTrie<string>();
+    for (let i = 0, len = source.lines.length; i < len; i++) {
+      const line = source.lines[i];
+      const [type, host] = line.split(',', 2);
+      if (host === MARKER_DOMAIN) continue;
+      if (type !== 'DOMAIN' && type !== 'DOMAIN-SUFFIX') {
+        if (ref.partition === 'domainset') throw new Error(`Unexpected CN condition in ${ref.path}: ${line}`);
+        continue;
+      }
+      const entry = type === 'DOMAIN' ? host : '.' + host;
+      china.add(entry, entry);
+    }
+    if (!china.size && ref.partition === 'domainset') throw new Error(`Empty domestic domain set: ${ref.path}`);
+    if (!china.size) return null;
+    return { china, order, id: `${ref.partition}/${ref.id}` };
+  }));
+  const regional = views.filter(view => view !== null);
+  const report = ['policy\tresource\tchina-resource\tchina\tother-rule\tpriority'];
   for (let i = 0, len = references.length; i < len; i++) {
     const ref = references[i];
     if (ref.policy === 'china') continue;
     // eslint-disable-next-line no-await-in-loop -- release large reject files before reading the next set
     const rules = await readRuleSource(path.join(root, ref.path));
     if (!rules) throw new Error(`Cannot review generated rules: ${ref.path}`);
-    const conflicts = [...domesticConflicts(china, rules.lines)].sort();
-    for (let j = 0, count = conflicts.length; j < count; j++) report.push(`${ref.policy}\t${ref.partition}/${ref.id}\t${conflicts[j]}\t${i < index ? 'other' : 'china'}`);
+    for (let j = 0, count = regional.length; j < count; j++) {
+      const view = regional[j];
+      const conflicts = [...domesticConflicts(view.china, rules.lines)].sort();
+      const prefix = `${ref.policy}\t${ref.partition}/${ref.id}\t${view.id}\t`;
+      for (let k = 0, n = conflicts.length; k < n; k++) report.push(`${prefix}${conflicts[k]}\t${i < view.order ? 'other' : 'china'}`);
+    }
   }
   return report;
 }

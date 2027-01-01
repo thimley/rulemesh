@@ -15,9 +15,9 @@
 
 标准分流默认让国内、局域网流量直连，其余按服务分组；广告档在此基础上增加拦截。节点和服务组的出口可在客户端调整。
 
-国内域名由 Sukka 与 MetaCubeX CN 合并生成。自配规则时使用 `domainset/china` 和 `non_ip/china`，无需再叠加旧版 `non_ip/domestic` 与 `non_ip/domestic_cdn`。已有自定义配置请核对[策略顺序、DNS 和更新方法](docs/domestic-domains-20270101.md)。
+国内域名由 Sukka 与 MetaCubeX CN 合并生成。新版完整配置使用 `domainset/china-full` 和 `non_ip/china`。旧地址 `domainset/china` 保留较窄的范围。只刷新旧规则无法获得全量国内分类。已有自定义配置请核对[策略顺序、DNS 和更新方法](docs/domestic-domains-20270101.md)。
 
-使用自配规则时，独立服务可能同时包含域名、区域主机模式和 IP。请参考[全量核查与订阅说明](docs/rule-audit-20270101.md)，尤其是 Anthropic、OpenAI、Copilot 和 GitHub。
+使用自配规则时，独立服务可能同时包含域名、区域主机模式和 IP。请参考[全量核查与订阅说明](docs/rule-audit-20270101.md)和[社区补充](docs/community-services-20270101.md)，尤其是 Anthropic、OpenAI、Copilot 和 GitHub。
 
 ### Shadowrocket
 

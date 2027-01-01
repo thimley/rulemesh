@@ -4,6 +4,7 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
+| [China IP 更新](china-ip-20270101.md) | BGP 和登记范围变更、作者讨论、地址集合核对 | 2027-01-01，替代上轮暂缓结论 |
 | [全量核查与订阅说明](rule-audit-20270101.md) | 57 个同步分类、继承源与 IP、跨客户端域名覆盖和首命中 | 2027-01-01，更新国内专项研究的后续采用情况 |
 | [Claude 与 OpenAI](ai-network-research-20270101.md) | Claude Code、Cowork、ChatGPT、Codex、API 及共享基础设施 | 2027-01-01，来源核查 |
 | [客户端网络资料](platform-network-research-20270101.md) | Copilot、Cursor、Gemini、Grok、Apple 和开发工具 | 2027-01-01，来源核查 |

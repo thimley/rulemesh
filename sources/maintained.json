@@ -39,10 +39,10 @@
     {
       "path": "Source/ip/china.conf",
       "source": "MetaCubeX/meta-rules-dat",
-      "revision": "83c8208bdfae92b1caaa29745f51f233b6f1847e",
+      "revision": "f7d4039bdf0e2f62242dbf6822330e3c05f77df5",
       "sourcePath": "geo/geoip/cn.list",
       "license": "GPL-3.0",
-      "transformation": "Pinned IPv4 and IPv6 CIDRs with resolve-allowed matching, after service and private rules; manual snapshot updates through reviewed changes."
+      "transformation": "Announced mainland China IPv4 and IPv6 routes only, excluding cn-without-bgp. Resolve-allowed matching after service and private rules. Review snapshot changes separately from geosite updates. Raw SHA-256 0da4645646afd7b115cf295eda5314290fa586ea27e970fe49531a0273885d96."
     },
     {
       "path": "Source/domainset/private.conf",

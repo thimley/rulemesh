@@ -12,6 +12,9 @@ import { SHARED_DESCRIPTION } from './constants/description';
 import * as yaml from 'yaml';
 import { appendArrayInPlace } from 'foxts/append-array-in-place';
 import { OUTPUT_INTERNAL_DIR, OUTPUT_MODULES_DIR, OUTPUT_MODULES_RULES_DIR, SOURCE_DIR } from './constants/dir';
+import { SITE_BASE } from './lib/client-config/clients';
+import { DomainsetOutput } from './lib/rules/domainset';
+import { readRuleSource } from './lib/read-rule-source';
 import { MihomoNameserverPolicyOutput, RulesetOutput, SurgeOnlyRulesetOutput } from './lib/rules/ruleset';
 import { $$fetch } from './lib/fetch-retry';
 import { createGetDnsMappingRule } from './lib/dns-mapping';
@@ -28,7 +31,7 @@ async function getDomesticCdnDomainsRuleset() {
   return domesticCdn;
 }
 
-async function getDomesticAndDirectDomainsRuleset() {
+async function getDomesticAndDirectDomainsRuleset(domesticCdn: string[]) {
   const domestics = await readFileIntoProcessedArray(path.join(SOURCE_DIR, 'non_ip/domestic.conf'));
   const directs = await readFileIntoProcessedArray(path.resolve(SOURCE_DIR, 'non_ip/direct.conf'));
   const lans: string[] = [];
@@ -42,7 +45,7 @@ async function getDomesticAndDirectDomainsRuleset() {
   });
 
   // Keep legacy subscriptions inclusive of the CDN exceptions.
-  appendArrayInPlace(domestics, await getDomesticCdnDomainsRuleset());
+  appendArrayInPlace(domestics, domesticCdn);
 
   Object.values(DIRECTS).forEach(({ domains }) => {
     appendArrayInPlace(directs, domains.flatMap(getDnsMappingRuleWithWildcard));
@@ -58,8 +61,20 @@ async function getDomesticAndDirectDomainsRuleset() {
 }
 
 export const buildDomesticRuleset = task(require.main === module, __filename)(async (span) => {
-  const [domestics, directs, lans] = await getDomesticAndDirectDomainsRuleset();
   const domesticCdn = await getDomesticCdnDomainsRuleset();
+  const [domestics, directs, lans] = await getDomesticAndDirectDomainsRuleset(domesticCdn);
+  const china = await readRuleSource(path.join(SOURCE_DIR, 'domainset/china.conf'));
+  if (!china?.lines.length) throw new Error('Missing domestic domain data in Source/domainset/china.conf');
+
+  // The legacy subscription stays usable on its own. Complete profiles use the
+  // merged domain trie and a disjoint companion for conditions outside domainset.
+  const domains: string[] = [];
+  const other: string[] = [];
+  for (let i = 0, len = domestics.length; i < len; i++) {
+    const rule = domestics[i];
+    if (rule.startsWith('DOMAIN,') || rule.startsWith('DOMAIN-SUFFIX,')) domains.push(rule);
+    else other.push(rule);
+  }
 
   // Preserve existing provider IDs, and namespace CDN providers so the same
   // provider can appear in both sources without overwriting its ruleset or DNS policy.
@@ -71,6 +86,17 @@ export const buildDomesticRuleset = task(require.main === module, __filename)(as
   const dataset: Array<[name: string, mapping: DNSMapping]> = ([DOH_BOOTSTRAP, domesticMappings, DIRECTS, LAN, HOSTS] as const).flatMap(Object.entries);
 
   return settleBuildWork([
+    new DomainsetOutput(span, 'china')
+      .withTitle(china.title)
+      .appendDescription(SHARED_DESCRIPTION, '', ...china.descriptions, 'Includes Sukka domestic and domestic CDN domains.')
+      .addFromRuleset(domains)
+      .addFromDomainset(china.lines)
+      .write(),
+    new RulesetOutput(span, 'china', 'non_ip')
+      .withTitle('RuleMesh Ruleset - China (additional conditions)')
+      .appendDescription(SHARED_DESCRIPTION, '', 'Non-domainset conditions from the Sukka domestic rules.')
+      .addFromRuleset(other)
+      .write(),
     new RulesetOutput(span, 'domestic', 'non_ip')
       .withTitle('Sukka\'s Ruleset - Domestic Domains')
       .appendDescription(
@@ -212,7 +238,7 @@ export const buildDomesticRuleset = task(require.main === module, __filename)(as
             });
 
             if (ruleset) {
-              acc[`RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/${ruleset_name}.conf`] ||= `server:${dns}`;
+              acc[`RULE-SET:${SITE_BASE}Modules/Rules/sukka_local_dns_mapping/${ruleset_name}.conf`] ||= `server:${dns}`;
             } else {
               domains.forEach((domain) => {
                 switch (domain[0]) {
@@ -264,7 +290,7 @@ export const buildDomesticRuleset = task(require.main === module, __filename)(as
             acc['rule-providers'][mihomo_ruleset_id] = {
               type: 'http',
               path: `./sukkaw_ruleset/${mihomo_ruleset_id}.txt`,
-              url: `https://ruleset.skk.moe/Internal/mihomo_nameserver_policy/${ruleset_name}.txt`,
+              url: `${SITE_BASE}Internal/mihomo_nameserver_policy/${ruleset_name}.txt`,
               behavior: 'classical',
               format: 'text',
               interval: 43200

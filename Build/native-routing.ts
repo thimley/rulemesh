@@ -35,7 +35,8 @@ async function main() {
     });
     await new Promise<void>(accept => dns.bind(0, '127.0.0.1', accept));
     const dnsPort = dns.address().port; const proxyPorts: Record<string, number> = {};
-    for (const category of ['private', 'service', 'direct', 'generic', 'geo', 'downloads']) {
+    const distinctServices = new Set(['anthropic', 'openai', 'copilot', 'developer', 'netflix']);
+    for (const category of ['private', 'service', 'direct', 'generic', 'geo', 'downloads', ...distinctServices]) {
       const proxy = createHttpServer((_req, response) => response.end(category));
       proxy.on('connect', (_req, socket) => { socket.write('HTTP/1.1 200 Connection Established\r\n\r\n'); socket.once('data', () => socket.end(`HTTP/1.1 200 OK\r\nContent-Length: ${category.length}\r\nConnection: close\r\n\r\n${category}`)); });
       await new Promise<void>(accept => proxy.listen(0, '127.0.0.1', accept)); proxyPorts[category] = (proxy.address() as { port: number }).port; proxyServers.push(proxy);
@@ -44,35 +45,57 @@ async function main() {
     async function ready(port: number) { for (let i = 0; i < 100; i++) { if (await new Promise<boolean>(accept => { const socket = createConnection({ host: '127.0.0.1', port }); socket.once('connect', () => { socket.destroy(); accept(true); }); socket.once('error', () => accept(false)); })) return; await delay(50); } throw new Error('Native listener did not start'); }
     async function fetchVia(port: number, host: string) { return new Promise<string>((accept, reject) => { const req = request({ host: '127.0.0.1', port, path: `http://${host}/`, headers: { Host: host }, timeout: 5000 }, response => { let body = ''; response.on('data', chunk => body += chunk); response.on('end', () => accept(body)); }); req.on('error', reject); req.on('timeout', () => req.destroy(new Error('timeout'))); req.end(); }); }
     const directGroups = new Set(['apple', 'microsoft', 'direct']);
-    const groupRoute = (name: string) => name === 'private' ? 'private' : name === 'china' ? 'geo' : name === 'downloads' ? 'downloads' : name === 'fallback' ? 'generic' : directGroups.has(name) ? 'direct' : name === 'advertising' ? 'REJECT' : 'service';
+    const groupRoute = (name: string) => distinctServices.has(name) ? name : name === 'private' ? 'private' : name === 'china' ? 'geo' : name === 'downloads' ? 'downloads' : name === 'fallback' ? 'generic' : directGroups.has(name) ? 'direct' : name === 'advertising' ? 'REJECT' : 'service';
+    // Voice relays rotate. Probe the aggregate feed to catch a stale dedicated
+    // subscription even if the general AI selector still routes that address.
+    const aiRules = await readFile(join(output, 'Shadowrocket/ip/ai.conf'), 'utf8');
+    const voice = /^IP-CIDR,([0-9.]+)\/\d+,no-resolve$/m.exec(aiRules)?.[1];
+    assert(voice, 'No existing-address IPv4 Voice rule in the AI feed');
     const standardScenarios = [
-      { host: 'claude.ai', ip: '198.51.100.2', expected: 'service' },
+      { host: 'claude.ai', ip: '198.51.100.2', expected: 'anthropic' },
+      { host: 'claude.googleapis.com', ip: '198.51.100.2', expected: 'anthropic' },
+      { host: 'aws-external-anthropic.us-west-2.api.aws', ip: '198.51.100.2', expected: 'anthropic' },
+      { host: '153.61.224.1', ip: '153.61.224.1', expected: 'anthropic' },
+      { host: 'chatgpt-async-webps-prod-eastus-1.webpubsub.azure.com', ip: '198.51.100.2', expected: 'openai' },
+      { host: 'production-copilot-host-centralus.webpubsub.azure.com', ip: '198.51.100.2', expected: 'copilot' },
+      { host: 'unrelated.webpubsub.azure.com', ip: '198.51.100.2', expected: 'direct' },
+      { host: 'productionresultssa100.blob.core.windows.net', ip: '198.51.100.2', expected: 'developer' },
       { host: 'discord.com', ip: '198.51.100.5', expected: 'service' },
-      { host: 'netflix.com', ip: '198.51.100.6', expected: 'service' },
-      { host: 'github.com', ip: '198.51.100.7', expected: 'service' },
+      { host: 'netflix.com', ip: '198.51.100.6', expected: 'netflix' },
+      { host: 'github.com', ip: '198.51.100.7', expected: 'developer' },
+      { host: 'yuanshen.com', ip: '198.51.100.11', expected: 'geo' },
+      { host: 'hoyoverse.com', ip: '198.51.100.11', expected: 'service' },
       { host: 'store.steampowered.com', ip: '198.51.100.11', expected: 'service' },
       { host: '1fichier.com', ip: '198.51.100.12', expected: 'downloads' },
       { host: 'lancache.steamcontent.com', ip: '198.51.100.12', expected: 'downloads' },
       { host: 'api.smoot.apple.cn', ip: '198.51.100.3', expected: 'geo' },
       { host: 'icloud.com', ip: '198.51.100.8', expected: 'direct' },
       { host: 'download.windowsupdate.com', ip: '198.51.100.9', expected: 'direct' },
+      { host: 'upload.bytedanceapi.com', ip: '198.51.100.3', expected: 'geo' },
+      { host: 'douban.fm', ip: '198.51.100.3', expected: 'geo' },
+      { host: 'google.cn', ip: '198.51.100.3', expected: 'service' },
+      { host: 'tiktok.com', ip: '198.51.100.3', expected: 'service' },
       { host: 'qq.com', ip: '198.51.100.3', expected: 'geo' },
       { host: '114.114.114.114', ip: '114.114.114.114', expected: 'geo' },
       { host: 'rulemesh-cn-ip.invalid', ip: '114.114.114.114', expected: 'geo' },
       { host: 'printer.local', ip: '10.0.0.2', expected: 'private' },
       { host: 'unknown.invalid', ip: '198.51.100.4', expected: 'generic' },
-      { host: '102.37.57.54', ip: '102.37.57.54', expected: 'service' },
+      { host: voice, ip: voice, expected: 'openai' },
       { host: '149.154.160.1', ip: '149.154.160.1', expected: 'service' },
       { host: '10.1.2.3', ip: '10.1.2.3', expected: 'private' }
     ];
-    const variants = [{ name: 'standard', advertising: false, scenarios: standardScenarios }, { name: 'advertising', advertising: true, scenarios: [{ host: 'doubleclick.net', ip: '198.51.100.10', expected: 'rejected' }] }];
+    const variants = [{ name: 'standard', advertising: false, scenarios: standardScenarios }, { name: 'advertising', advertising: true, scenarios: [{ host: 'log.amemv.com', ip: '198.51.100.3', expected: 'rejected' }, { host: 'doubleclick.net', ip: '198.51.100.10', expected: 'rejected' }] }];
     const results: Array<{ target: string, variant: string, checks: unknown[] }> = [];
     for (const target of ['mihomo', 'singbox'] as const) {
       for (let variantIndex = 0, variantLength = variants.length; variantIndex < variantLength; variantIndex++) {
         const variant = variants[variantIndex]; const port = await freePort(); let configured: any;
         if (target === 'mihomo') {
           const base = stringify({ 'mixed-port': port, 'bind-address': '127.0.0.1', 'allow-lan': false, proxies: Object.entries(proxyPorts).map(([name, proxyPort]) => ({ name, type: 'http', server: '127.0.0.1', port: proxyPort })), dns: { enable: true, ipv6: false, 'enhanced-mode': 'redir-host', 'default-nameserver': [`127.0.0.1:${dnsPort}`], nameserver: [`udp://127.0.0.1:${dnsPort}`] } });
-          configured = { ...parse(await readFile(join(output, 'Config/mihomo', `${variant.name}.yaml`), 'utf8')), ...parse(base) };
+          const published = parse(await readFile(join(output, 'Config/mihomo', `${variant.name}.yaml`), 'utf8'));
+          configured = { ...published, ...parse(base) };
+          const policies = published.dns['nameserver-policy'];
+          Object.keys(policies).forEach(key => { policies[key] = configured.dns.nameserver; });
+          configured.dns['nameserver-policy'] = policies;
           for (const group of configured['proxy-groups']) group.proxies = [group.name === 'RuleMesh-Nodes' ? 'service' : groupRoute(group.name.replace('RuleMesh-', ''))];
           for (const provider of Object.values(configured['rule-providers']) as any[]) { const relative = new URL(provider.url).pathname.slice(new URL(SITE_BASE).pathname.length); provider.type = 'file'; provider.path = join(output, relative); delete provider.url; delete provider.interval; }
         } else {
@@ -80,6 +103,9 @@ async function main() {
           const published = JSON.parse(await readFile(join(output, 'Config/singbox', `${variant.name}.json`), 'utf8'));
           const nodes = JSON.parse(base);
           configured = { ...published, ...nodes, outbounds: [...nodes.outbounds, ...published.outbounds.filter((outbound: any) => outbound.tag.startsWith('RuleMesh-'))], route: published.route };
+          configured.dns.rules = published.dns.rules;
+          configured.dns.final = published.dns.final;
+          configured.dns.servers = published.dns.servers.map((server: { tag: string }) => ({ ...nodes.dns.servers[0], tag: server.tag }));
           for (const outbound of configured.outbounds) if (outbound.type === 'selector') outbound.outbounds = [outbound.tag === 'RuleMesh-Nodes' ? 'service' : groupRoute(outbound.tag.replace('RuleMesh-', ''))];
           for (const set of configured.route.rule_set) { const relative = new URL(set.url).pathname.slice(new URL(SITE_BASE).pathname.length); set.type = 'local'; set.path = join(output, relative); delete set.url; delete set.update_interval; delete set.download_detour; }
         }

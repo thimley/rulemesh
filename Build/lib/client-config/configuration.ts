@@ -2,7 +2,7 @@ import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { parse, stringify } from 'yaml';
 import { PUBLIC_DIR } from '../../constants/dir';
-import { activePolicyGroups, groupChoices, orderedCategories, partitions, policyFor, unmappedCategories } from './routing-profile';
+import { activePolicyGroups, groupChoices, orderedCategories, partitions, policyFor, selectProfileRules, unmappedCategories } from './routing-profile';
 import type { ConfigTarget, Partition } from './routing-profile';
 import { clientFor, SITE_BASE, validateSiteBase } from './clients';
 import { readRuleMetadata } from '../rules/capabilities';
@@ -26,18 +26,18 @@ export async function clientReferences(target: ConfigTarget, advertising: boolea
     for (let i = 0, len = entries.length; i < len; i++) {
       if (entries[i].endsWith(suffix)) result.add(entries[i].slice(0, -suffix.length));
     }
-    return result;
+    return selectProfileRules(partition, result);
   }));
   const all = new Set(ids.flatMap(set => [...set]));
   const unmapped = unmappedCategories(all);
   if (unmapped.length) throw new Error(`Published ${target} categories have no routing policy: ${unmapped.join(', ')}`);
-  const ordered = orderedCategories(all, advertising);
   const references: RuleReference[] = [];
   // Service specificity precedes broad categories across the two domain formats;
   // all destination IP sets remain after domain matching.
   const partitionGroups = [[0, 1], [2]];
   for (let groupIndex = 0, groupCount = partitionGroups.length; groupIndex < groupCount; groupIndex++) {
     const partitionGroup = partitionGroups[groupIndex];
+    const ordered = orderedCategories(all, advertising, partitions[partitionGroup[0]] === 'ip');
     for (let i = 0, len = ordered.length; i < len; i++) {
       const id = ordered[i];
       for (let j = 0, count = partitionGroup.length; j < count; j++) {
@@ -51,6 +51,21 @@ export async function clientReferences(target: ConfigTarget, advertising: boolea
   }
   return references;
 }
+// Group consecutive rule sets only. Moving all China tags to the front would
+// send an international subdomain of a CN suffix to the domestic resolver.
+function dnsGroups(references: RuleReference[]) {
+  const result: Array<{ domestic: boolean, tags: string[] }> = [];
+  for (let i = 0, len = references.length; i < len; i++) {
+    const reference = references[i];
+    if (reference.partition === 'ip') break;
+    const domestic = reference.policy === 'china';
+    const last = result.at(-1);
+    if (last?.domestic === domestic) last.tags.push(reference.tag);
+    else result.push({ domestic, tags: [reference.tag] });
+  }
+  return result;
+}
+
 function object(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Expected ${label} object`);
   return value as Record<string, unknown>;
@@ -133,6 +148,15 @@ async function surgeConfiguration(nodeBase: string, advertising: boolean, base: 
   const general = parts.get('General') ?? [];
   if (!general.some(line => DNS_SETTING.test(line))) general.push('dns-server = system', 'encrypted-dns-server = https://cloudflare-dns.com/dns-query', 'encrypted-dns-follow-outbound-mode = true', 'ipv6 = false');
   parts.set('General', general);
+  // Surge resolves proxied requests remotely and shares [Rule] resources by URL.
+  const hosts = parts.get('Host') ?? [];
+  for (let i = 0, len = references.length; i < len; i++) {
+    const reference = references[i];
+    if (reference.partition === 'ip' || reference.policy !== 'china') continue;
+    const key = `${reference.partition === 'domainset' ? 'DOMAIN-SET' : 'RULE-SET'}:${base}${reference.path}`;
+    if (!hosts.some(line => line.slice(0, line.indexOf('=')).trim() === key)) hosts.push(`${key} = server:system`);
+  }
+  parts.set('Host', hosts);
   return renderIni(parts);
 }
 async function mihomoConfiguration(nodeBase: string, advertising: boolean, base: string, root: string): Promise<string> {
@@ -157,6 +181,15 @@ async function mihomoConfiguration(nodeBase: string, advertising: boolean, base:
     rules.push(`RULE-SET,${reference.tag},RuleMesh-${reference.policy}`);
   }
   rules.push('GEOIP,CN,RuleMesh-china', 'MATCH,RuleMesh-fallback');
+  const dns = object(document.dns ?? {}, 'Mihomo DNS');
+  const policy = object(dns['nameserver-policy'] ?? {}, 'Mihomo nameserver-policy');
+  const nameserver = dns.nameserver ?? ['system'];
+  const groupsForDns = dnsGroups(references);
+  for (let i = 0, len = groupsForDns.length; i < len; i++) {
+    const group = groupsForDns[i];
+    policy[`rule-set:${group.tags.join(',')}`] ??= group.domestic ? 'system' : nameserver;
+  }
+  document.dns = { enable: true, nameserver, ...dns, 'nameserver-policy': policy };
   return stringify({ ...document, mode: 'rule', 'proxy-groups': groups, 'rule-providers': ruleProviders, rules });
 }
 export async function singboxResolutionMode(reference: RuleReference, root = PUBLIC_DIR): Promise<ResolutionMode> {
@@ -173,10 +206,19 @@ async function singboxConfiguration(nodeBase: string, advertising: boolean, base
     if (!infrastructure.has(String(outbounds[i].type))) nodeTags.push(name(outbounds[i].tag, 'outbound tag'));
   }
   if (!nodeTags.length) throw new Error('sing-box node base needs at least one real outbound');
-  outbounds.push({ type: 'direct', tag: 'RuleMesh-Direct' }, { type: 'selector', tag: 'RuleMesh-Nodes', outbounds: nodeTags });
+  // A direct dial resolves its destination with its outbound resolver, even
+  // when the DNS module has a matching rule for intercepted queries.
+  const local = 'RuleMesh-Local';
+  const domesticDirect = 'RuleMesh-ChinaDirect';
+  outbounds.push(
+    { type: 'direct', tag: 'RuleMesh-Direct' },
+    { type: 'direct', tag: domesticDirect, domain_resolver: local },
+    { type: 'selector', tag: 'RuleMesh-Nodes', outbounds: nodeTags }
+  );
   const policies = activePolicyGroups(advertising);
   for (let i = 0, len = policies.length; i < len; i++) {
-    if (policies[i].defaultPolicy !== 'REJECT') outbounds.push({ type: 'selector', tag: `RuleMesh-${policies[i].id}`, outbounds: [...groupChoices(policies[i], 'RuleMesh-Nodes', 'RuleMesh-Direct', 'RuleMesh-Direct', 'RuleMesh-'), ...nodeTags] });
+    const direct = policies[i].id === 'china' ? domesticDirect : 'RuleMesh-Direct';
+    if (policies[i].defaultPolicy !== 'REJECT') outbounds.push({ type: 'selector', tag: `RuleMesh-${policies[i].id}`, outbounds: [...groupChoices(policies[i], 'RuleMesh-Nodes', direct, 'RuleMesh-Direct', 'RuleMesh-'), ...nodeTags] });
   }
   const route = object(document.route ?? {}, 'route');
   assertNodeOnlySingboxRoute(route);
@@ -196,6 +238,24 @@ async function singboxConfiguration(nodeBase: string, advertising: boolean, base
   for (let i = 0, len = ipReferences.length; i < len; i++) if (modes[i] !== 'resolve') append(ipReferences[i]);
   rules.push({ action: 'resolve' });
   for (let i = 0, len = ipReferences.length; i < len; i++) if (modes[i] === 'resolve') append(ipReferences[i]);
+  const dns = object(document.dns ?? {}, 'sing-box DNS');
+  const servers = objects(dns.servers, 'DNS servers');
+  if (servers.some(server => server.tag === local)) throw new Error(`Reserved RuleMesh DNS server: ${local}`);
+  if (servers.length && !servers[0].tag && !dns.final) {
+    const defaultTag = 'RuleMesh-DefaultDNS';
+    if (servers.some(server => server.tag === defaultTag)) throw new Error(`Reserved RuleMesh DNS server: ${defaultTag}`);
+    servers[0].tag = defaultTag;
+  }
+  const dnsRules = objects(dns.rules, 'DNS rules');
+  const fallback = dns.final ?? servers[0]?.tag ?? local;
+  route.default_domain_resolver ??= fallback;
+  servers.push({ type: 'local', tag: local });
+  const groupsForDns = dnsGroups(references);
+  for (let i = 0, len = groupsForDns.length; i < len; i++) {
+    const group = groupsForDns[i];
+    dnsRules.push({ rule_set: group.tags, action: 'route', server: group.domestic ? local : fallback });
+  }
+  document.dns = { ...dns, servers, rules: dnsRules };
   const experimental = object(document.experimental ?? {}, 'experimental');
   const cacheFile = object(experimental.cache_file ?? {}, 'cache file');
   return JSON.stringify({ ...document, outbounds, route: { ...route, rule_set: [...existingSets, ...remoteSets], rules, final: 'RuleMesh-fallback' }, experimental: { ...experimental, cache_file: { ...cacheFile, enabled: cacheFile.enabled ?? true } } }, null, 2) + '\n';

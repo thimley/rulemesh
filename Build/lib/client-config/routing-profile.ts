@@ -12,26 +12,26 @@ export interface PolicyGroup {
 export const partitions: Partition[] = ['domainset', 'non_ip', 'ip'];
 
 const serviceOrder = [
-  'anthropic', 'openai', 'openai-api.no-resolve', 'openai.no-resolve', 'gemini', 'copilot', 'xai', 'perplexity', 'apple-intelligence', 'apple_intelligence', 'cursor', 'openrouter', 'twitter', 'meta', 'ai-other', 'ai',
+  'anthropic', 'anthropic.no-resolve', 'openai', 'openai-api.no-resolve', 'openai.no-resolve', 'gemini', 'copilot', 'xai', 'perplexity', 'apple-intelligence', 'apple_intelligence', 'cursor', 'openrouter', 'twitter', 'meta', 'ai-other', 'ai',
   'telegram', 'telegram.no-resolve', 'discord', 'whatsapp', 'instagram', 'facebook', 'reddit', 'youtube', 'netflix',
   'disney', 'hbo', 'primevideo', 'twitch', 'tiktok', 'spotify', 'bilibili-intl', 'bilibili', 'apple-cn', 'apple_cn',
   'icloud', 'apple-music', 'apple-tv', 'google-fcm', 'onedrive', 'microsoft_cdn', 'npm', 'python', 'docker', 'github',
   'gitlab', 'jetbrains', 'developer', 'game-download', 'game-downloads', 'steam-cn', 'steam', 'epic-games', 'playstation',
   'xbox', 'nintendo', 'stream', 'stream_us', 'stream_eu', 'stream_hk', 'stream_tw', 'stream_jp', 'stream_kr'
 ];
-const platformOrder = ['downloads', 'apple', 'google', 'microsoft', 'aws', 'digitalocean', 'cloudflare', 'games', 'download', 'cdn', 'speedtest', 'cloudmounter'];
-const domesticOrder = ['china', 'cdn-cn', 'domestic', 'domestic_cdn', 'neteasemusic', 'sogouinput'];
+const platformOrder = ['downloads', 'apple', 'google', 'microsoft', 'aws', 'digitalocean', 'cloudflare', 'games-cn', 'games', 'download', 'cdn', 'speedtest', 'cloudmounter'];
+const domesticOrder = ['cdn-cn', 'neteasemusic', 'sogouinput'];
 const privateOrder = ['lan', 'private', 'private.resolve'];
 const directOrder = ['direct'];
 const advertisingOrder = ['advertising', 'reject', 'reject_extra', 'reject_phishing', 'reject-drop', 'reject-no-drop', 'reject-url-regex', 'reject_sukka'];
-const genericOrder = ['cdn-global', 'global', 'global_plus'];
+const genericOrder = ['cdn-global', 'global-services', 'global', 'global_plus'];
 
 // The hierarchy is inspired by the researched client configurations: a root
 // node selector, a small set of family selectors, and optional service
 // overrides. A service inherits its family choice until the user overrides it.
 export const policyGroups: PolicyGroup[] = [
   { id: 'ai', categories: [], defaultPolicy: 'PROXY' },
-  { id: 'anthropic', categories: ['anthropic'], defaultPolicy: 'PROXY', parent: 'ai' },
+  { id: 'anthropic', categories: ['anthropic', 'anthropic.no-resolve'], defaultPolicy: 'PROXY', parent: 'ai' },
   { id: 'openai', categories: ['openai', 'openai-api.no-resolve', 'openai.no-resolve'], defaultPolicy: 'PROXY', parent: 'ai' },
   { id: 'gemini', categories: ['gemini'], defaultPolicy: 'PROXY', parent: 'ai' },
   { id: 'grok', categories: ['xai'], defaultPolicy: 'PROXY', parent: 'ai' },
@@ -54,10 +54,10 @@ export const policyGroups: PolicyGroup[] = [
   { id: 'games', categories: ['steam', 'epic-games', 'playstation', 'xbox', 'nintendo', 'games'], defaultPolicy: 'PROXY' },
   { id: 'downloads', categories: ['game-download', 'game-downloads', 'downloads', 'download', 'cdn-global', 'cdn', 'aws', 'cloudflare', 'digitalocean', 'speedtest', 'cloudmounter'], defaultPolicy: 'PROXY' },
   { id: 'direct', categories: ['direct'], defaultPolicy: 'DIRECT' },
-  { id: 'china', categories: ['china', 'cdn-cn', 'apple-cn', 'apple_cn', 'steam-cn', 'bilibili', 'domestic', 'domestic_cdn', 'neteasemusic', 'sogouinput'], defaultPolicy: 'DIRECT' },
+  { id: 'china', categories: ['china', 'cdn-cn', 'apple-cn', 'apple_cn', 'steam-cn', 'games-cn', 'bilibili', 'domestic', 'domestic_cdn', 'neteasemusic', 'sogouinput'], defaultPolicy: 'DIRECT' },
   { id: 'private', categories: ['private', 'private.resolve', 'lan'], defaultPolicy: 'DIRECT' },
   { id: 'advertising', categories: advertisingOrder, defaultPolicy: 'REJECT' },
-  { id: 'fallback', categories: ['global', 'global_plus'], defaultPolicy: 'PROXY' }
+  { id: 'fallback', categories: ['global', 'global-services', 'global_plus', 'global-tld'], defaultPolicy: 'PROXY' }
 ];
 
 const categoryPolicy = new Map<string, string>();
@@ -78,8 +78,25 @@ export function unmappedCategories(available: Set<string>) {
   return [...available].filter(category => !categoryPolicy.has(category) && !standaloneCategories.has(category)).sort();
 }
 
-export function orderedCategories(available: Set<string>, includeAdvertising: boolean) {
+// Exclude standalone subscriptions only when their replacement views exist.
+export function selectProfileRules(partition: Partition, available: Set<string>) {
+  const ids = new Set(available);
+  if (partition === 'domainset' && ids.has('global')) {
+    if (!ids.has('global-services') || !ids.has('global-tld')) throw new Error('Missing international domain views');
+    ids.delete('global');
+  }
+  if (partition === 'non_ip' && ids.has('china')) {
+    ids.delete('domestic');
+    ids.delete('domestic_cdn');
+  }
+  return ids;
+}
+
+export function orderedCategories(available: Set<string>, includeAdvertising: boolean, ip = false) {
   const selected: string[] = [];
+  // The legacy domestic subscriptions are already included in china. Its
+  // broad suffixes must come after every explicit international exception.
+  const last = ip ? genericOrder : [...genericOrder, 'china', 'global-tld'];
   const append = (ids: string[]) => {
     for (let i = 0, len = ids.length; i < len; i++) {
       const id = ids[i];
@@ -91,14 +108,15 @@ export function orderedCategories(available: Set<string>, includeAdvertising: bo
   append(directOrder);
   append(serviceOrder);
   append(platformOrder);
+  if (ip) append(['china', 'domestic']);
   append(domesticOrder);
 
   // Keep newly introduced, explicitly mapped categories before broad catch-all
   // sets. Unknown categories are excluded until their routing intent is chosen.
-  const generic = new Set(genericOrder);
+  const generic = new Set(last);
   const advertising = new Set(advertisingOrder);
   append([...available].filter(id => !generic.has(id) && (includeAdvertising || !advertising.has(id))).sort());
-  append(genericOrder);
+  append(last);
   return selected;
 }
 

@@ -3,7 +3,7 @@
   "upstream": {
     "repository": "MetaCubeX/meta-rules-dat",
     "branch": "meta",
-    "revision": "83c8208bdfae92b1caaa29745f51f233b6f1847e"
+    "revision": "f7d4039bdf0e2f62242dbf6822330e3c05f77df5"
   },
   "files": [
     {
@@ -67,6 +67,11 @@
       "license": "GPL-3.0"
     },
     {
+      "category": "china",
+      "path": "geo/geosite/cn.list",
+      "license": "GPL-3.0"
+    },
+    {
       "category": "cloudflare",
       "path": "geo/geosite/cloudflare.list",
       "license": "GPL-3.0"
@@ -119,6 +124,11 @@
     {
       "category": "games",
       "path": "geo/geosite/category-games.list",
+      "license": "GPL-3.0"
+    },
+    {
+      "category": "games-cn",
+      "path": "geo/geosite/category-games-cn.list",
       "license": "GPL-3.0"
     },
     {

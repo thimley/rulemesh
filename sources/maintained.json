@@ -1,17 +1,23 @@
 {
   "schemaVersion": 1,
   "manual": [
+    { "path": "Source/non_ip/netflix.conf", "license": "MIT", "maintenance": "Scoped AWS patterns from https://github.com/v2fly/domain-list-community/blob/6b562c47662274fd1c274e0ff6add469d31e3d14/data/netflix" },
+    { "path": "Source/non_ip/anthropic.conf", "license": "network-facts", "maintenance": "Review service-specific hostname pattern against https://platform.claude.com/docs/en/api/ip-addresses" },
+    { "path": "Source/non_ip/openai.conf", "license": "MIT", "maintenance": "Review service-specific hostname pattern against https://github.com/v2fly/domain-list-community/blob/6b562c47662274fd1c274e0ff6add469d31e3d14/data/openai" },
+    { "path": "Source/non_ip/copilot.conf", "license": "network-facts", "maintenance": "Review service-specific hostname pattern against https://docs.github.com/en/copilot/reference/copilot-allowlist-reference" },
+    { "path": "Source/non_ip/developer.conf", "license": "network-facts", "maintenance": "Review service-specific hostname pattern against https://docs.aws.amazon.com/AmazonECR/latest/userguide/Registries.html" },
+    { "path": "Source/ip/anthropic.no-resolve.conf", "license": "network-facts", "maintenance": "Review service-specific inbound IPs against https://platform.claude.com/docs/en/api/ip-addresses" },
     { "path": "Source/domainset/openrouter.conf", "license": "AGPL-3.0-only", "maintenance": "Service-specific scope from https://openrouter.ai/docs/api/reference/overview" },
     {
       "path": "Source/ip/openai-api.no-resolve.conf",
       "license": "network-facts",
-      "maintenance": "User-maintained exact IPv4 and IPv6 DNS observations for api.openai.com, checked 2026-12-04 with Google Public DNS and Cloudflare DoH; kept separate from the OpenAI voice snapshot. Recheck before changing this list."
+      "maintenance": "User-maintained exact IPv4 and IPv6 DNS observations for api.openai.com, rechecked 2027-01-01 with Google Public DNS and Cloudflare DoH. Kept separate from the dynamic Voice data. Recheck before changing this list."
     }
   ],
   "inherited": {
     "revision": "6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62",
     "license": "AGPL-3.0",
-    "maintenance": "Manual downstream maintenance of adopted Sukka sources; no automatic upstream overwrite.",
+    "maintenance": "Adopted Sukka sources with reviewed data updates from a4a5e43b54e804273ed3747055bef11e12bcaef2 (see docs/rule-audit-20270101.md). No automatic upstream overwrite.",
     "paths": [
       "Source/domainset/cdn.conf", "Source/domainset/download.conf", "Source/domainset/game-download.conf", "Source/domainset/icloud_private_relay.conf",
       "Source/domainset/reject.conf", "Source/domainset/reject_extra.conf", "Source/domainset/speedtest.conf",
@@ -22,6 +28,14 @@
     ]
   },
   "files": [
+    {
+      "path": "Source/non_ip/github.conf",
+      "source": "GitHub Meta API",
+      "revision": "sha256:8b9bcd578e06d83d454cb4ec23a07371505de8d912547f96124d8a24f4608794",
+      "sourcePath": "https://api.github.com/meta",
+      "license": "network-facts",
+      "transformation": "2027-01-01 snapshot. Sorted unique literal .blob.core.windows.net hosts from domains.actions and domains.packages only. Do not infer missing account numbers or include shared suffixes."
+    },
     {
       "path": "Source/ip/china.conf",
       "source": "MetaCubeX/meta-rules-dat",
@@ -47,25 +61,9 @@
       "transformation": "IP view with the upstream resolve-allowed intent preserved."
     },
     {
-      "path": "Source/domainset/china.conf",
-      "source": "SukkaLab/ruleset.skk.moe",
-      "revision": "fb2480119a3dd21e5f95f7eabf1ff98988e32289",
-      "sourcePath": "List/non_ip/domestic.conf",
-      "license": "AGPL-3.0",
-      "transformation": "Domain view; non-domain rules are kept in Source/non_ip/china.conf."
-    },
-    {
-      "path": "Source/non_ip/china.conf",
-      "source": "SukkaLab/ruleset.skk.moe",
-      "revision": "fb2480119a3dd21e5f95f7eabf1ff98988e32289",
-      "sourcePath": "List/non_ip/domestic.conf",
-      "license": "AGPL-3.0",
-      "transformation": "Only wildcard and user-agent rules that cannot be represented by domainset."
-    },
-    {
       "path": "Source/domainset/global.conf",
       "source": "SukkaLab/ruleset.skk.moe",
-      "revision": "fb2480119a3dd21e5f95f7eabf1ff98988e32289",
+      "revision": "a268a44991986b73a54831fbe9841b95b97702fc",
       "sourcePath": "List/non_ip/global.conf",
       "license": "AGPL-3.0",
       "transformation": "Domain view; non-domain rules are kept in Source/non_ip/global.conf."
@@ -89,7 +87,7 @@
     {
       "path": "Source/domainset/downloads.conf",
       "source": "SukkaLab/ruleset.skk.moe",
-      "revision": "fb2480119a3dd21e5f95f7eabf1ff98988e32289",
+      "revision": "a268a44991986b73a54831fbe9841b95b97702fc",
       "sourcePath": "List/domainset/download.conf",
       "license": "AGPL-3.0",
       "transformation": "Domainset snapshot; the upstream author marker is omitted."
@@ -109,14 +107,6 @@
       "sourcePath": "https://core.telegram.org/resources/cidr.txt",
       "license": "network-facts",
       "transformation": "Destination CIDRs rendered as no-resolve rules."
-    },
-    {
-      "path": "Source/ip/openai.no-resolve.conf",
-      "source": "OpenAI official network documentation",
-      "revision": "sha256:8f03f3c594165eeff009915c7e2beb4bdfb9d429fb1955c205e3b33ec781899a",
-      "sourcePath": "https://openai.com/chatgpt-voice.json",
-      "license": "network-facts",
-      "transformation": "Voice destination IPv4 prefixes rendered as no-resolve rules; port conditions are not represented."
     }
   ]
 }

@@ -8,7 +8,8 @@ export const DOMAINS = [
   'DOMAIN-SUFFIX,my.microsoftpersonalcontent.com',
   'DOMAIN-WILDCARD,*-medi*.svc.ms',
   'DOMAIN-SUFFIX,upload.box.com',
-  'DOMAIN-SUFFIX,upload.app.box.com'
+  'DOMAIN-SUFFIX,upload.app.box.com',
+  'DOMAIN,app.drime.cloud'
 ];
 
 export const PROCESS_NAMES = [

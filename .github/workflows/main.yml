@@ -108,6 +108,23 @@ jobs:
           git -C .cache/published-site add --all
           git -C .cache/published-site diff --cached --binary > "$RUNNER_TEMP/rulemesh-generated.patch"
           {
+            echo '## Rule changes by category'
+            echo 'Shadowrocket rule rows against the published tree, excluding banners. Review new TLDs and the full generated patch before merging.'
+            echo '```text'
+            git -C .cache/published-site diff --cached --no-renames -U0 -- Shadowrocket/domainset Shadowrocket/non_ip Shadowrocket/ip |
+              awk '/^diff --git / { file = $4; sub(/^b\/Shadowrocket\//, "", file); next }
+                   /^[+-]DOMAIN,ruleset[.]marker[.]rulemesh[.]invalid$/ { next }
+                   /^[+-][A-Z0-9-]+,/ {
+                     if (substr($0, 1, 1) == "+") added[file]++; else removed[file]++
+                     changed[file] = 1
+                     if ($0 ~ /^[+-]DOMAIN-SUFFIX,[a-z0-9-]+$/) print "TLD", file, $0
+                   }
+                   END { for (file in changed) printf "%s  +%d -%d\n", file, added[file], removed[file] }' | sort
+            echo 'Domestic overlaps by other policy'
+            git -C .cache/published-site diff --cached -U0 -- Internal/domestic-conflicts.tsv |
+              awk -F '\t' 'NF == 5 && /^[+-]/ && $1 !~ /policy$/ { changes[$1]++ }
+                   END { for (k in changes) print "Overlap", k, changes[k] }' | sort
+            echo '```'
             echo '## Generated ruleset diff'
             echo '```text'
             git -C .cache/published-site diff --cached --stat

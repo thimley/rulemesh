@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { fastIpVersion } from 'foxts/fast-ip-version';
+import { isIP } from 'node:net';
 import { SHARED_DESCRIPTION } from './constants/description';
 import { SOURCE_DIR } from './constants/dir';
 import { $$fetch } from './lib/fetch-retry';
@@ -8,6 +8,7 @@ import { RulesetOutput } from './lib/rules/ruleset';
 import { SpanCategory, task } from './trace';
 import { settleBuildWork } from './lib/build-output';
 
+const CIDR = /^([^/]+)\/(\d{1,3})$/;
 const OPENAI_VOICE_IP_URL = 'https://openai.com/chatgpt-voice.json';
 
 function parseOpenAIVoiceJSON(data: unknown) {
@@ -38,27 +39,19 @@ function parseOpenAIVoiceJSON(data: unknown) {
       throw new TypeError(`Invalid OpenAI Voice IP list entry at prefixes[${i}]`);
     }
 
-    const prefixes = Object.values(entry);
-    if (prefixes.length === 0) {
-      continue;
-    }
-
-    for (let j = 0, prefixLen = prefixes.length; j < prefixLen; j++) {
-      const prefix = prefixes[j];
-      if (typeof prefix !== 'string') {
-        throw new TypeError(`Invalid IP prefix at prefixes[${i}]`);
+    const fields = Object.entries(entry);
+    if (!fields.length) throw new TypeError(`Empty OpenAI Voice prefixes[${i}]`);
+    for (let j = 0, count = fields.length; j < count; j++) {
+      const [key, value] = fields[j];
+      const version = key === 'ipv4Prefix' ? 4 : (key === 'ipv6Prefix' ? 6 : 0);
+      const match = typeof value === 'string' && CIDR.exec(value);
+      if (!version || !match || isIP(match[1]) !== version || Number(match[2]) < 1 || Number(match[2]) > (version === 4 ? 32 : 128)) {
+        throw new TypeError(`Invalid OpenAI Voice prefixes[${i}].${key} from ${OPENAI_VOICE_IP_URL}`);
       }
-
-      const version = fastIpVersion(prefix);
-      if (version === 4) {
-        cidr4.add(prefix);
-      } else if (version === 6) {
-        cidr6.add(prefix);
-      } else {
-        throw new TypeError(`Invalid IP prefix at prefixes[${i}]`);
-      }
+      (version === 4 ? cidr4 : cidr6).add(match[0]);
     }
   }
+  if (!cidr4.size && !cidr6.size) throw new Error(`Empty OpenAI Voice feed: ${OPENAI_VOICE_IP_URL}`);
 
   return {
     cidr4: Array.from(cidr4),
@@ -76,17 +69,22 @@ export const buildAICIDR = task(require.main === module, __filename)(async (span
     }, SpanCategory.Network)
   ]);
 
-  return new RulesetOutput(span, 'ai', 'ip')
-    .withTitle('Sukka\'s Ruleset - AI IP CIDR')
-    .appendDescription(
-      SHARED_DESCRIPTION,
-      '',
-      'This file contains IP ranges used by AI services, including ChatGPT Voice.'
-    )
-    // .withDate(lastUpdated) // With local source, we no longer use the upstream date for file date
+  // Keep the inherited aggregate subscription intact. The dedicated OpenAI
+  // policy must see the same addresses first, including newly added relays.
+  const voice = (id: string) => new RulesetOutput(span, id, 'ip')
     .appendDataSource(`${OPENAI_VOICE_IP_URL} (last updated: ${lastUpdated.toISOString()})`)
-    .addFromRuleset(localRules)
     .bulkAddCIDR4NoResolve(cidr4)
-    .bulkAddCIDR6NoResolve(cidr6)
-    .write();
+    .bulkAddCIDR6NoResolve(cidr6);
+
+  return settleBuildWork([
+    voice('openai.no-resolve')
+      .withTitle('RuleMesh Ruleset - ChatGPT Voice')
+      .appendDescription(SHARED_DESCRIPTION, '', 'OpenAI Voice destination prefixes. Matches existing IPs only, without a port restriction.')
+      .write(),
+    voice('ai')
+      .withTitle('Sukka\'s Ruleset - AI IP CIDR')
+      .appendDescription(SHARED_DESCRIPTION, '', 'This file contains IP ranges used by AI services, including ChatGPT Voice.')
+      .addFromRuleset(localRules)
+      .write()
+  ]);
 });

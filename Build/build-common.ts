@@ -22,6 +22,8 @@ export const buildCommon = task(require.main === module, __filename)(async (span
 
   for (let i = 0, len = paths.length; i < len; i++) {
     const relativePath = paths[i];
+    // The domestic task combines this synchronized domainset with Sukka's DNS mappings.
+    if (relativePath === path.join('domainset', 'china.conf')) continue;
     const fullPath = SOURCE_DIR + path.sep + relativePath;
 
     promises.push(transform(span, fullPath, relativePath));

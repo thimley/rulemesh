@@ -217,7 +217,316 @@
       "reason": "Community Microsoft staging classification already present in the pinned broader AI list",
       "evidence": "https://github.com/MetaCubeX/meta-rules-dat/blob/83c8208bdfae92b1caaa29745f51f233b6f1847e/geo/geosite/category-ai-chat-!cn.list",
       "checkedAt": "2026-12-02"
+    },
+    {
+      "category": "anthropic",
+      "value": "claude.googleapis.com",
+      "reason": "Anthropic-managed Claude gateway on Google Cloud. Shared Vertex AI endpoints stay with Google.",
+      "evidence": "https://platform.claude.com/docs/en/api/ip-addresses",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": "businessaicode.googleapis.com",
+      "reason": "Gemini Enterprise global and regional developer API endpoints",
+      "evidence": "https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/restrict-account-and-project-access",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": "businessaicode.us.rep.googleapis.com",
+      "reason": "Gemini Enterprise global and regional developer API endpoints",
+      "evidence": "https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/restrict-account-and-project-access",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": "businessaicode.eu.rep.googleapis.com",
+      "reason": "Gemini Enterprise global and regional developer API endpoints",
+      "evidence": "https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/restrict-account-and-project-access",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "gemini",
+      "value": "daily-cloudcode-pa.sandbox.googleapis.com",
+      "reason": "Antigravity daily sandbox API identified by Sukka",
+      "evidence": "https://github.com/SukkaW/Surge/blob/a4a5e43b54e804273ed3747055bef11e12bcaef2/Source/non_ip/ai.conf",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "origin-tracker.githubusercontent.com",
+      "reason": "GitHub Copilot suggestion origin and usage report services",
+      "evidence": "https://docs.github.com/en/copilot/reference/copilot-allowlist-reference",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "copilot-reports.github.com",
+      "reason": "GitHub Copilot suggestion origin and usage report services",
+      "evidence": "https://docs.github.com/en/copilot/reference/copilot-allowlist-reference",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "production-copilot-host-austriaeast.webpubsub.azure.com",
+      "reason": "GitHub Copilot WebSocket service from GitHub Meta domains.copilot. Scope is limited to this tenant.",
+      "evidence": "https://docs.github.com/en/copilot/reference/copilot-allowlist-reference",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "production-copilot-host-centralus-02.webpubsub.azure.com",
+      "reason": "GitHub Copilot WebSocket service from GitHub Meta domains.copilot. Scope is limited to this tenant.",
+      "evidence": "https://docs.github.com/en/copilot/reference/copilot-allowlist-reference",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "production-copilot-host-centralus.webpubsub.azure.com",
+      "reason": "GitHub Copilot WebSocket service from GitHub Meta domains.copilot. Scope is limited to this tenant.",
+      "evidence": "https://docs.github.com/en/copilot/reference/copilot-allowlist-reference",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "production-copilot-host-eastasia.webpubsub.azure.com",
+      "reason": "GitHub Copilot WebSocket service from GitHub Meta domains.copilot. Scope is limited to this tenant.",
+      "evidence": "https://docs.github.com/en/copilot/reference/copilot-allowlist-reference",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "production-copilot-host-westus3.webpubsub.azure.com",
+      "reason": "GitHub Copilot WebSocket service from GitHub Meta domains.copilot. Scope is limited to this tenant.",
+      "evidence": "https://docs.github.com/en/copilot/reference/copilot-allowlist-reference",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "production-copilot-host.webpubsub.azure.com",
+      "reason": "GitHub Copilot WebSocket service from GitHub Meta domains.copilot. Scope is limited to this tenant.",
+      "evidence": "https://docs.github.com/en/copilot/reference/copilot-allowlist-reference",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "copilot",
+      "value": "cr.m365copilotapp.svc.cloud.microsoft",
+      "reason": "Microsoft 365 Copilot Chat dedicated endpoint",
+      "evidence": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-endpoints#microsoft-365-copilot-chat",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "cursor",
+      "value": "anysphere-binaries.s3.us-east-1.amazonaws.com",
+      "reason": "Cursor and Agents Window updates, agent stores and remote installer",
+      "evidence": "https://docs.grok.com/build/agents-window/enterprise/network-configuration",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "cursor",
+      "value": "agent-stores.s3.us-east-1.amazonaws.com",
+      "reason": "Cursor and Agents Window updates, agent stores and remote installer",
+      "evidence": "https://docs.grok.com/build/agents-window/enterprise/network-configuration",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "cursor",
+      "value": "agent-stores.s3.amazonaws.com",
+      "reason": "Cursor and Agents Window updates, agent stores and remote installer",
+      "evidence": "https://docs.grok.com/build/agents-window/enterprise/network-configuration",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "cursor",
+      "value": "cursor.blob.core.windows.net",
+      "reason": "Cursor and Agents Window updates, agent stores and remote installer",
+      "evidence": "https://docs.grok.com/build/agents-window/enterprise/network-configuration",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "xai",
+      "value": "accounts.spacexsi.com",
+      "reason": "Grok sign-in migration and user content",
+      "evidence": "https://docs.grok.com/x-subscription/sign-in-domains",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "xai",
+      "value": ".grokusercontent.com",
+      "reason": "Grok sign-in migration and user content",
+      "evidence": "https://docs.grok.com/x-subscription/sign-in-domains",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "docker",
+      "value": "dhi.io",
+      "reason": "Docker Hardened Images registry",
+      "evidence": "https://docs.docker.com/desktop/enterprise/allow-list/",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "jetbrains",
+      "value": ".jetbrainscloud.com",
+      "reason": "JetBrains Air cloud services and container image",
+      "evidence": "https://www.jetbrains.com/help/air/environment-network-access.html",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "jetbrains",
+      "value": "db2uklzeiyqq6.cloudfront.net",
+      "reason": "JetBrains Air cloud services and container image",
+      "evidence": "https://www.jetbrains.com/help/air/environment-network-access.html",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "developer",
+      "value": "services.gradle.org",
+      "reason": "Gradle Wrapper distribution service",
+      "evidence": "https://docs.gradle.org/current/userguide/gradle_wrapper.html",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "developer",
+      "value": "plugins.gradle.org",
+      "reason": "Gradle plugin portal and artifact redirects",
+      "evidence": "https://plugins.gradle.org/docs/mirroring",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "developer",
+      "value": "plugins-artifacts.gradle.org",
+      "reason": "Gradle plugin portal and artifact redirects",
+      "evidence": "https://plugins.gradle.org/docs/mirroring",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "developer",
+      "value": "repo1.maven.org",
+      "reason": "Maven Central repository",
+      "evidence": "https://central.sonatype.org/consume/",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "developer",
+      "value": "get.pnpm.io",
+      "reason": "pnpm installer",
+      "evidence": "https://pnpm.io/installation",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "apple-intelligence",
+      "value": "cp4.cloudflare.com",
+      "reason": "Private Cloud Compute relay listed by Apple",
+      "evidence": "https://support.apple.com/en-us/101555",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "microsoft",
+      "value": ".onmicrosoft.com",
+      "reason": "Microsoft 365 tenant, authentication and application endpoints checked in the Worldwide endpoint feed",
+      "evidence": "https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "microsoft",
+      "value": "clientconfig.microsoftonline-p.net",
+      "reason": "Microsoft 365 tenant, authentication and application endpoints checked in the Worldwide endpoint feed",
+      "evidence": "https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "microsoft",
+      "value": ".microsoftusercontent.com",
+      "reason": "Microsoft 365 tenant, authentication and application endpoints checked in the Worldwide endpoint feed",
+      "evidence": "https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "microsoft",
+      "value": ".powerapps.com",
+      "reason": "Microsoft 365 tenant, authentication and application endpoints checked in the Worldwide endpoint feed",
+      "evidence": "https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "microsoft",
+      "value": ".cortana.ai",
+      "reason": "Microsoft 365 tenant, authentication and application endpoints checked in the Worldwide endpoint feed",
+      "evidence": "https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "onedrive",
+      "value": "spoprod-a.akamaihd.net",
+      "reason": "Consumer OneDrive file access, synchronization and client delivery",
+      "evidence": "https://learn.microsoft.com/en-us/sharepoint/required-urls-and-ports",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "onedrive",
+      "value": "oneclient.sfx.ms",
+      "reason": "Consumer OneDrive file access, synchronization and client delivery",
+      "evidence": "https://learn.microsoft.com/en-us/sharepoint/required-urls-and-ports",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "onedrive",
+      "value": "photos.live.com",
+      "reason": "Consumer OneDrive file access, synchronization and client delivery",
+      "evidence": "https://learn.microsoft.com/en-us/sharepoint/required-urls-and-ports",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "onedrive",
+      "value": "skydrive.live.com",
+      "reason": "Consumer OneDrive file access, synchronization and client delivery",
+      "evidence": "https://learn.microsoft.com/en-us/sharepoint/required-urls-and-ports",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "google-fcm",
+      "value": "fcm.googleapis.com",
+      "reason": "Firebase Cloud Messaging API or client installation endpoint, under the Google policy",
+      "evidence": "https://firebase.google.com/docs/cloud-messaging/network-configuration",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "google-fcm",
+      "value": "firebaseinstallations.googleapis.com",
+      "reason": "Firebase Cloud Messaging API or client installation endpoint, under the Google policy",
+      "evidence": "https://firebase.google.com/docs/cloud-messaging/network-configuration",
+      "checkedAt": "2027-01-01"
     }
   ],
-  "remove": []
+  "remove": [
+    {
+      "category": "openai",
+      "value": ".host.livekit.cloud",
+      "reason": "Shared LiveKit TURN servers serve multiple tenants. Retain the ChatGPT tenant and official Voice destinations.",
+      "evidence": "https://docs.livekit.io/deploy/admin/firewall/",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "openai",
+      "value": ".turn.livekit.cloud",
+      "reason": "Shared LiveKit TURN servers serve multiple tenants. Retain the ChatGPT tenant and official Voice destinations.",
+      "evidence": "https://docs.livekit.io/deploy/admin/firewall/",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "ai-other",
+      "value": ".host.livekit.cloud",
+      "reason": "Shared LiveKit TURN servers serve multiple tenants. Retain the ChatGPT tenant and official Voice destinations.",
+      "evidence": "https://docs.livekit.io/deploy/admin/firewall/",
+      "checkedAt": "2027-01-01"
+    },
+    {
+      "category": "ai-other",
+      "value": ".turn.livekit.cloud",
+      "reason": "Shared LiveKit TURN servers serve multiple tenants. Retain the ChatGPT tenant and official Voice destinations.",
+      "evidence": "https://docs.livekit.io/deploy/admin/firewall/",
+      "checkedAt": "2027-01-01"
+    }
+  ]
 }

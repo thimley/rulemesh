@@ -8,7 +8,7 @@ import { applyOverrides, validateSourceCatalog } from './lib/source-catalog';
 interface PendingWrite { destination: string, content: string, previous: string | null }
 const REVISION = /^[a-f0-9]{40}$/;
 const NEWLINE = /\r?\n/;
-const DOMAIN = /^[\w.-]+$/;
+const DOMAIN = /^[\w-]+(?:\.[\w-]+)*$/;
 
 async function commitWrites(writes: PendingWrite[]) {
   const staged = writes.map((write, index) => ({ ...write, temporary: `${write.destination}.rulemesh-sync-${process.pid}-${index}` }));
@@ -58,7 +58,7 @@ async function fetchRequired(url: string, headers: Record<string, string>, label
       await wait(250 * (2 ** attempt));
     }
   }
-  throw lastError;
+  throw new Error(`${label} after 3 attempts: ${url}`, { cause: lastError });
 }
 
 async function main() {
@@ -80,7 +80,9 @@ async function main() {
   let changed = false; const pendingWrites: PendingWrite[] = [];
   for (let i = 0, len = sources.files.length; i < len; i++) {
     const source = sources.files[i];
-    const url = `https://raw.githubusercontent.com/${sources.upstream.repository}/${revision}/${source.path}`;
+    // A category may be adopted at a newer commit. The next reviewed full sync reunifies the pins.
+    const pin = verifyPinned ? source.revision ?? revision : revision;
+    const url = `https://raw.githubusercontent.com/${sources.upstream.repository}/${pin}/${source.path}`;
     // eslint-disable-next-line no-await-in-loop -- fixed GitHub source requests are deliberately rate limited
     const response = await fetchRequired(url, headers, `Unable to download ${source.category}`);
     const entries = new Set<string>();
@@ -89,14 +91,16 @@ async function main() {
     for (let lineIndex = 0, lineCount = lines.length; lineIndex < lineCount; lineIndex++) {
       const line = lines[lineIndex].trim();
       if (!line || line[0] === '#') continue;
-      if (line.startsWith('+.')) entries.add('.' + line.slice(2));
-      else if (DOMAIN.test(line)) entries.add(line);
-      else throw new Error(`Unsupported ${source.category} entry: ${line}`);
+      const suffix = line.startsWith('+.');
+      const host = suffix ? line.slice(2) : line;
+      if (!DOMAIN.test(host)) throw new Error(`Unsupported ${source.category} entry at ${url}:${lineIndex + 1}: ${line}`);
+      entries.add(suffix ? '.' + host : host);
     }
+    if (!entries.size) throw new Error(`Empty source for ${source.category}: ${url}`);
     applyOverrides(source.category, entries, overrides);
     const content = [
       `# $ meta_title RuleMesh Ruleset - ${source.category}`,
-      `# $ meta_description Synced from ${sources.upstream.repository}@${revision}.`,
+      `# $ meta_description Synced from ${sources.upstream.repository}@${pin}.`,
       '# $ meta_description Provenance and license details: https://github.com/thimley/rulemesh/blob/main/THIRD_PARTY_NOTICES.md',
       '', ...[...entries].sort(), ''
     ].join('\n');
@@ -110,9 +114,10 @@ async function main() {
     }
     if (previous !== content) { changed = true; pendingWrites.push({ destination, content, previous }); }
   }
-  if (previousRevision !== revision) {
+  if (!verifyPinned && (previousRevision !== revision || sources.files.some(source => source.revision))) {
     changed = true;
-    const content = JSON.stringify({ ...sources, upstream: { ...sources.upstream, revision } }, null, 2) + '\n';
+    const files = sources.files.map(({ category, path, license }) => ({ category, path, license }));
+    const content = JSON.stringify({ ...sources, files, upstream: { ...sources.upstream, revision } }, null, 2) + '\n';
     pendingWrites.push({ destination: sourcesPath, content, previous: await fsp.readFile(sourcesPath, 'utf8') });
   }
   if (write && changed) await commitWrites(pendingWrites);

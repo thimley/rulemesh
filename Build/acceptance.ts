@@ -92,7 +92,7 @@ export async function acceptArtifacts(root = PUBLIC_DIR) {
       assert(relative === 'Internal/artifact-manifest.json' || paths.has(relative), `Unregistered delivered file: ${relative}`);
     }
   }
-  const required = ['index.html', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', '.RULEMESH_RULESET_SERVER', 'deploy-check.txt'];
+  const required = ['Internal/domestic-conflicts.tsv', 'index.html', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', '.RULEMESH_RULESET_SERVER', 'deploy-check.txt'];
   for (let i = 0, len = required.length; i < len; i++) assert(paths.has(required[i]), `Missing delivery: ${required[i]}`);
   const inputs = records(manifest.inputs, 'manifest inputs');
   assert(inputs.some(input => input.role === 'source') && inputs.some(input => input.role === 'dynamic') && inputs.some(input => input.role === 'history'), 'Missing source/dynamic/history identity');
@@ -127,7 +127,12 @@ export async function acceptArtifacts(root = PUBLIC_DIR) {
       if (client.qr) assert(paths.has(`Config/${client.configDirectory}/${variant}.svg`), `Missing QR: ${relative}`);
       const artifact = artifactInputs.find(item => item.client === client.id && item.variant === variant)!;
       const { references, text } = artifact;
+      const domains = references.filter(ref => ref.partition !== 'ip');
+      const china = domains.filter(ref => ref.policy === 'china');
+      assert(china.some(ref => ref.partition === 'domainset' && ref.id === 'china'), `Missing CN domainset: ${relative}`);
+      assert(!domains.some(ref => ref.id === 'domestic' || ref.id === 'domestic_cdn'), `Duplicate domestic subscription: ${relative}`);
       if (client.id === 'shadowrocket') {
+        assert(text.split('\n').includes('dns-direct-system = true'), 'Direct domain rules must use system DNS');
         const updates = text.split('\n').filter(line => line.startsWith('update-url'));
         assert.deepEqual(updates, [`update-url = ${url}`], `Wrong subscription update URL: ${relative}`);
       }
@@ -136,8 +141,20 @@ export async function acceptArtifacts(root = PUBLIC_DIR) {
         const rows = text.split('\n').filter(line => line.startsWith('RULE-SET,') || line.startsWith('DOMAIN-SET,'));
         const expected = references.map(reference => `${client.id === 'surge' && reference.partition === 'domainset' ? 'DOMAIN-SET' : 'RULE-SET'},${SITE_BASE}${reference.path},${client.id === 'surge' ? 'RuleMesh-' : ''}${reference.policy}`);
         assert.deepEqual(rows, expected, `Routing references/order differ: ${relative}`);
+        if (client.id === 'surge') {
+          const hosts = new Set(text.slice(text.indexOf('[Host]')).split('\n'));
+          for (let i = 0, len = china.length; i < len; i++) {
+            const ref = china[i];
+            assert(hosts.has(`${ref.partition === 'domainset' ? 'DOMAIN-SET' : 'RULE-SET'}:${SITE_BASE}${ref.path} = server:system`), `Missing Surge DNS binding: ${ref.tag}`);
+          }
+        }
       } else if (client.id === 'mihomo') {
         const document = object(parse(text), 'Mihomo config');
+        const dns = object(document.dns, 'Mihomo DNS');
+        const policies = object(dns['nameserver-policy'], 'DNS policies');
+        const bindings = Object.entries(policies).flatMap(([key, server]) => key.slice('rule-set:'.length).split(',').map(tag => ({ tag, server })));
+        assert.equal(dns.enable, true);
+        assert.deepEqual(bindings, domains.map(ref => ({ tag: ref.tag, server: ref.policy === 'china' ? 'system' : dns.nameserver })), 'Mihomo DNS differs from domain routing');
         const providers = object(document['rule-providers'], 'rule providers');
         const groupNames = names(records(document['proxy-groups'], 'proxy groups'), 'name');
         const rows = document.rules;
@@ -150,6 +167,12 @@ export async function acceptArtifacts(root = PUBLIC_DIR) {
         }
       } else {
         const document = object(JSON.parse(text), 'sing-box config');
+        const dns = object(document.dns, 'sing-box DNS');
+        const bindings = records(dns.rules, 'DNS rules').flatMap(rule => {
+          assert(Array.isArray(rule.rule_set));
+          return rule.rule_set.map((tag: unknown) => ({ tag, server: rule.server }));
+        });
+        assert.deepEqual(bindings, domains.map(ref => ({ tag: ref.tag, server: ref.policy === 'china' ? 'RuleMesh-Local' : dns.final })), 'sing-box DNS differs from domain routing');
         const modeInputs: Array<Promise<readonly [string, ResolutionMode]>> = [];
         for (let i = 0, len = references.length; i < len; i++) {
           const reference = references[i];
@@ -166,6 +189,6 @@ export async function acceptArtifacts(root = PUBLIC_DIR) {
   const report = object(JSON.parse(await fsp.readFile(path.join(resolved, 'Config/capability-gaps.json'), 'utf8')), 'capability report');
   assert.deepEqual(report.targets, { mihomo, singbox });
   const sources = await validateSourceCatalog();
-  return { status: 'pass', files: files.length, configs: clients.length * variants.length, pinnedSources: sources.sources.files.length, revision: sources.sources.upstream.revision };
+  return { status: 'pass', files: files.length, configs: clients.length * variants.length, pinnedSources: sources.sources.files.length, revision: sources.sources.upstream.revision, chinaRevision: sources.sources.files.find(file => file.category === 'china')?.revision ?? sources.sources.upstream.revision };
 }
 if (require.main === module) void acceptArtifacts().then(result => console.log(JSON.stringify(result, null, 2))).catch(error => { console.error(error); process.exitCode = 1; });

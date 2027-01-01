@@ -5,12 +5,13 @@ import { compareAndWriteFile } from './lib/create-file';
 import { clients, configPath, importUrl, SITE_BASE, variants, validateSiteBase } from './lib/client-config/clients';
 import { composeClientConfiguration, sampleBase, shadowrocketConfiguration } from './lib/client-config/configuration';
 import { capabilityGaps, validateCapabilityGaps } from './lib/client-config/capability-gaps';
+import { domesticReview } from './lib/client-config/domestic-review';
 import { task } from './trace';
 import { settleBuildWork } from './lib/build-output';
 
 export const buildClientConfig = task(require.main === module, __filename)(async span => {
   validateSiteBase(SITE_BASE);
-  const [mihomo, singbox] = await settleBuildWork([capabilityGaps('mihomo'), capabilityGaps('singbox')]);
+  const [mihomo, singbox, review] = await settleBuildWork([capabilityGaps('mihomo'), capabilityGaps('singbox'), domesticReview()]);
   const targets = { mihomo, singbox };
   const approval = await validateCapabilityGaps(targets);
   await settleBuildWork(variants.flatMap(variant => clients.map(async client => {
@@ -26,6 +27,7 @@ export const buildClientConfig = task(require.main === module, __filename)(async
     }
   })));
   await settleBuildWork([
+    compareAndWriteFile(span, review, path.join(PUBLIC_DIR, 'Internal/domestic-conflicts.tsv')),
     compareAndWriteFile(span, [
       '# RuleMesh 客户端配置', '',
       `**[打开配置页](${SITE_BASE}#configs)**：切换客户端，复制 URL、导入配置或展开二维码。`, '',

@@ -19,7 +19,7 @@
 | [strategy-write-data](https://github.com/SukkaW/Surge/blob/6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62/Build/lib/rules/strategy-write-data.ts) | trie、集合、类型分桶、稳定整理 | 覆盖之后输出前优化；跨分类不能去重。IPv4 合并、IPv6 规范化集合；优先核对成熟依赖 |
 | [domainset / ruleset](https://github.com/SukkaW/Surge/tree/6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62/Build/lib/rules) | 一个业务分类可按匹配类型分体输出 | 域名集与非域名条件相邻引用同策略；不能一条 keyword 使整个分类失去域名格式优化 |
 | [writing-strategy](https://github.com/SukkaW/Surge/tree/6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62/Build/lib/writing-strategy) | 同源多客户端 writer | Shadowrocket 单独适配；域名视图投影与批准缺口分别登记。诊断来自转换前的条件与来源，未知类型阻断 |
-| [build-ai-cidr / build-telegram](https://github.com/SukkaW/Surge/tree/6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62/Build) | 官方动态数据与本地补充 | 首批 Telegram CIDR/OpenAI Voice；锁字节/条款/时间，保留解析意图，端口缺口明确 |
+| [build-ai-cidr / build-telegram](https://github.com/SukkaW/Surge/tree/6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62/Build) | 官方动态数据与本地补充 | Telegram CIDR 保留固定核对源。OpenAI 专用语音规则与 AI 兼容订阅共用官方动态输入，保留 no-resolve，端口限制未投影 |
 | [国内 DNS 配套](https://github.com/SukkaW/Surge/blob/6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62/Build/build-domestic-direct-lan-ruleset-dns-mapping-module.ts) | 路由、DNS、hosts、real-IP 职责分别组织 | 不照搬个人 DNS 地址；按目标验证启动解析、直连/代理 DNS 及 GUI 切换影响 |
 | [content-hash / create-file](https://github.com/SukkaW/Surge/blob/6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62/Build/lib/create-file.ts) | 复用旧产物，实际内容不变不改日期 | 仅复制本次请求的文件；比较保留来源和许可，仅归一化已列明的日期字段；不建立公开版本目录 |
 | [build-deprecate-files](https://github.com/SukkaW/Surge/blob/6172daf80ac3f9a1d2dbdb9ad6b559554aa8ac62/Build/build-deprecate-files.ts) | 输出集合必须明确 | 已用空目录构建与真实 IO 登记替代删除黑名单；无当前生产者的旧文件不能进入交付树 |
@@ -35,11 +35,12 @@
 | 国内平台资源与游戏下载 | Sukka 国内 CDN、Apple CN、Microsoft CDN、game-download 等；Meta 属性子集 | 国内资源与账号/主服务分开，跨分类重叠有裁决，不按出口国家划分类 |
 | 官方服务缺口 | Anthropic 官方网络要求、Telegram CIDR、OpenAI Voice 地址 | 有证据地补缺，官方动态数据与 GitHub 数据同样可追溯；不把共享云后缀/ASN 全归单服务 |
 | 可选广告/追踪/恶意域名 | Sukka 分层、Meta category-ads-all、blackmatrix 专项对照 | 标准档不启用，广告档显式选择；白名单/误拦截原因及源视图可核查 |
+| [国内域名](domestic-domains-20270101.md) | Sukka 国内及 CDN、MetaCubeX `geo/geosite/cn.list` | 精确与后缀合并去重，国际服务先于国内合集，国际顶级后缀在后。DNS 与流量共用分类，按策略审阅交集 |
 | 中国 IP 兜底 | 固定 MetaCubeX `geo/geoip/cn.list`；另外三端仍保留原生 GEOIP 后备 | `Source/ip/china.conf`通过既有writer输出四主端格式，放在服务/私有规则之后、FINAL之前；sing-box在resolve后匹配。来源、许可和人工更新责任登记在maintained.json，不采用研究中许可归属未解决的chnroutes候选 |
 
 当前产物每份采用一个主要上游许可加本项目补充；Sukka/Meta 分开组织，blackmatrix7 仅对照。未声明许可的模板仅参考行为。条目来源和数据传递关系记录到实际输入，不用仓库根许可证替代文件范围核查。
 
-实际消费的数据分成三类：`sources/registry.json` 固定并同步 MetaCubeX 分类，`sources/maintained.json` 记录人工继承源、固定快照和官方网络事实，`sources/overrides.json` 保存带理由、证据和核查日期的 add/remove 修正。构建记录实际采用的动态输入哈希、历史测速输入和 Mock 后备选择；参考设计的仓库不会自动进入数据来源或 Git upstream。
+本轮的[全量核查表](rule-audit-20270101.md)记录逐类差异、官方服务补充与例外。实际消费的数据分成三类：`sources/registry.json` 固定并同步 MetaCubeX 分类，`sources/maintained.json` 记录人工继承源、固定快照和官方网络事实，`sources/overrides.json` 保存带理由、证据和核查日期的 add/remove 修正。构建记录实际采用的动态输入哈希、历史测速输入和 Mock 后备选择；参考设计的仓库不会自动进入数据来源或 Git upstream。
 
 ## 4. 参考项目的设计采用
 
@@ -48,9 +49,9 @@
 | blackmatrix7 | 服务级分类和服务独立策略覆盖 | `routing-profile.ts` 将 Anthropic、OpenAI、Gemini、Telegram、YouTube、Netflix 等服务映射为独立策略，同时保留家族默认值 |
 | LOWERTOP、LingJingMaster | Shadowrocket 单 URL 导入、总节点选择、分组选择和移动端可调整配置 | `build-client-config.ts` 生成标准/广告完整配置、更新 URL、二维码和 `node-selection`；不复制未授权模板文本 |
 | Johnshall | 标准分流与广告拦截作为两个明确使用档位 | 四个客户端均生成 standard/advertising；标准档不引用拒绝规则，广告档把拒绝层放在最前 |
-| Loyalsoldier | private、reject、服务、国内、通用、final 的基础分层思路 | `orderedCategories` 明确维护阻断、局域网、服务、平台、国内和通用顺序；不导入其 Clash 专用 YAML 数据 |
+| Loyalsoldier | private、reject、服务、国内、通用、final 的基础分层思路 | `orderedCategories` 明确维护阻断、局域网、服务、平台、国内特例、国际服务、国内合集和国际顶级后缀顺序；不导入其 Clash 专用 YAML 数据 |
 | ACL4SSR | 总策略组、家族组和服务覆盖组成的层级选择 | AI、social、streaming 是家族 selector；服务 selector 默认继承家族，也允许节点或直连覆盖 |
-| MetaCubeX | 细服务分类和 Mihomo 原生 provider 能力 | 53 个固定 revision 分类进入 `Source/`；Mihomo 使用 domain/classical provider 并由原生程序验证 |
+| MetaCubeX | 细服务分类和 Mihomo 原生 provider 能力 | 按 registry 固定提交的分类进入 `Source/`；Mihomo 使用 domain/classical provider 并由原生程序验证 |
 | SagerNet / sing-box | 远程 rule-set、selector、route action 和 DNS 解析阶段 | sing-box 使用 source rule-set、selector、显式 resolve 过渡和 reject/route action；可表达的 wildcard、进程、源地址、端口和网络类型由原生字段输出，其余差异进入 capability-gaps.json |
 
 这些项目是研究依据，不是 RuleMesh 的上游列表。以后调整设计时，应回到固定研究证据重新比较；只有真正消费数据或代码的项目才进入来源登记和第三方许可清单。

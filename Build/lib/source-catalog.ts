@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { ROOT_DIR } from '../constants/dir';
 import type { InputRecord } from './build-output';
 
-export interface SourceFile { category: string, path: string, license: string }
+export interface SourceFile { category: string, path: string, license: string, revision?: string }
 export interface SourcesDocument { schemaVersion: number, upstream: { repository: string, branch: string, revision: string }, files: SourceFile[] }
 export interface SourceOverride { category: string, value: string, reason: string, evidence: string, checkedAt: string }
 export interface OverridesDocument { schemaVersion: number, add: SourceOverride[], remove: SourceOverride[] }
@@ -71,7 +71,13 @@ export async function validateSourceCatalog(root = ROOT_DIR) {
   if (registry.schemaVersion !== 1 || !REVISION.test(revision)) throw new Error('Source revision must be immutable');
   const files = array(registry.files, 'source files').map(value => {
     const file = object(value, 'source file');
-    return { category: string(file.category, 'source category'), path: string(file.path, 'source path'), license: string(file.license, 'source license') };
+    if (file.revision !== undefined && (typeof file.revision !== 'string' || !REVISION.test(file.revision))) throw new Error(`Invalid source revision: ${String(file.category)}`);
+    return {
+      category: string(file.category, 'source category'),
+      path: string(file.path, 'source path'),
+      license: string(file.license, 'source license'),
+      ...(file.revision && { revision: file.revision })
+    };
   });
   const sources: SourcesDocument = { schemaVersion: 1, upstream: { repository: string(upstream.repository, 'source repository'), branch: string(upstream.branch, 'source branch'), revision }, files };
   const rawOverrides = object(JSON.parse(await fsp.readFile(path.join(root, 'sources/overrides.json'), 'utf8')), 'overrides');
@@ -87,7 +93,7 @@ export async function validateSourceCatalog(root = ROOT_DIR) {
     owners.set(file, owner);
     if (header) requiredHeaders.set(file, header);
   };
-  for (let i = 0, len = files.length; i < len; i++) own(`Source/domainset/${files[i].category}.conf`, 'pinned synchronization', `@${revision}`);
+  for (let i = 0, len = files.length; i < len; i++) own(`Source/domainset/${files[i].category}.conf`, 'pinned synchronization', `@${files[i].revision ?? revision}`);
   const maintained = object(JSON.parse(await fsp.readFile(path.join(root, 'sources/maintained.json'), 'utf8')), 'maintained sources');
   if (maintained.schemaVersion !== 1) throw new Error('Invalid maintained sources schema');
   const snapshots = array(maintained.files, 'maintained files');

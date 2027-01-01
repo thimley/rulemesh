@@ -4,6 +4,10 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
+| [全量核查与订阅说明](rule-audit-20270101.md) | 57 个同步分类、继承源与 IP、跨客户端域名覆盖和首命中 | 2027-01-01，更新国内专项研究的后续采用情况 |
+| [Claude 与 OpenAI](ai-network-research-20270101.md) | Claude Code、Cowork、ChatGPT、Codex、API 及共享基础设施 | 2027-01-01，来源核查 |
+| [客户端网络资料](platform-network-research-20270101.md) | Copilot、Cursor、Gemini、Grok、Apple 和开发工具 | 2027-01-01，来源核查 |
+| [国内域名覆盖与策略审查](domestic-domains-20270101.md) | Sukka、MetaCubeX 与 v2fly 对照，合并去重、DNS 绑定、优先级及自配迁移 | 2027-01-01，替代早期国内域名快照的采用说明 |
 | [research.md](research.md) | 主流规则仓库、客户端格式与维护状态研究 | 研究快照 |
 | [research-complete-coverage.md](research-complete-coverage.md) | 多仓库完整配置、分类覆盖和仓库角色比较 | 研究快照 |
 | [stage-a-source-audit.md](stage-a-source-audit.md) | 首批分类、固定来源和规则能力审计 | 研究快照 |
